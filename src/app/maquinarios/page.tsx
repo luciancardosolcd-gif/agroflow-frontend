@@ -9,9 +9,8 @@ const fields = [
   { key: 'nome', label: 'Nome', required: true },
   { key: 'modelo', label: 'Modelo' },
   { key: 'marca', label: 'Marca' },
-  { key: 'ano', label: 'Ano', type: 'number' },
-  { key: 'status', label: 'Status' },
-  { key: 'proximaManutencao', label: 'Próxima Manutenção', type: 'date' },
+  { key: 'status', label: 'Status', options: ['ativo', 'manutencao', 'inativo'] },
+  { key: 'numeroSerie', label: 'Nº de Série' },
 ]
 
 export default function MaquinariosPage() {

@@ -6,6 +6,7 @@ import Cookies from 'js-cookie'
 import PainelCustoRealizado from '@/components/PainelCustoRealizado'
 import { usePropriedade } from '@/contexts/PropriedadeContext'
 import { useDashboardFinanceiro, PeriodoFiltro } from '../../financeiro/useDashboardFinanceiro'
+import { formatarData } from '@/lib/dates'
 
 const PERIODOS: { value: PeriodoFiltro; label: string }[] = [
   { value: 'MES_ATUAL',    label: 'Mês Atual'    },
@@ -24,10 +25,10 @@ interface Safra {
   status: string; ativa: boolean; propriedadeId?: string; propriedade?: Propriedade
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  planejamento: 'text-yellow-400 bg-yellow-400/10 border-yellow-400/30',
-  em_andamento: 'text-green-400 bg-green-400/10 border-green-400/30',
-  finalizada:   'text-gray-400 bg-gray-400/10 border-gray-400/30',
+const STATUS_BADGE: Record<string, string> = {
+  planejamento: 'badge-amber',
+  em_andamento: 'badge-green',
+  finalizada:   'badge-neutral',
 }
 const STATUS_LABELS: Record<string, string> = {
   planejamento: 'Planejamento',
@@ -49,10 +50,10 @@ function GraficoEvolucao({ dados }: { dados: { mes: string; receitas: number; de
               className="flex-1 bg-red-500/70 rounded-t transition-all duration-700"
               style={{ height: `${(d.despesas / max) * 100}%` }} />
           </div>
-          <span className="text-[10px] text-gray-500">{d.mes.slice(5)}</span>
+          <span className="text-[10px] text-ink-dim">{d.mes.slice(5)}</span>
         </div>
       ))}
-      {dados.length === 0 && <p className="text-gray-500 text-sm w-full text-center">Sem dados no período</p>}
+      {dados.length === 0 && <p className="text-ink-dim text-sm w-full text-center">Sem dados no período</p>}
     </div>
   )
 }
@@ -71,10 +72,7 @@ export default function SafrasPage() {
   const [saving, setSaving] = useState(false)
   const [perfil, setPerfil] = useState('')
 
-  // ── Contexto global de propriedade/safra ──
   const { propriedadeId, safraId } = usePropriedade()
-
-  // ── Dashboard financeiro filtrado por período + fazenda ──
   const { data, loading: loadingFin } = useDashboardFinanceiro(periodo, propriedadeId, safraId)
   const resumo  = data?.resumo
   const evolucao = data?.evolucaoMensal ?? []
@@ -150,46 +148,41 @@ export default function SafrasPage() {
 
   return (
     <div className="space-y-6">
-
-      {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-green-100 flex items-center gap-2">
-            <Sprout className="w-6 h-6 text-green-400" />
+          <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+            <Sprout className="w-6 h-6 text-brand" />
             Safras & Custos
           </h1>
-          <p className="text-green-600 text-sm mt-1">Gerencie suas safras e acompanhe custos realizados</p>
+          <p className="text-ink-dim text-sm mt-1">Gerencie suas safras e acompanhe custos realizados</p>
         </div>
         <div className="flex items-center gap-3">
-          <select value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoFiltro)}
-            className="bg-white/5 border border-white/10 text-white text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500/50">
+          <select value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoFiltro)} className="input w-auto">
             {PERIODOS.map((p) => (
-              <option key={p.value} value={p.value} className="bg-gray-900">{p.label}</option>
+              <option key={p.value} value={p.value}>{p.label}</option>
             ))}
           </select>
           {canCreate && (
-            <button onClick={openNew}
-              className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-xl text-sm font-medium transition-colors">
+            <button onClick={openNew} className="btn-primary">
               <Plus className="w-4 h-4" /> Nova Safra
             </button>
           )}
         </div>
       </div>
 
-      {/* ── KPIs ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Receitas', value: resumo?.totalReceitas ?? 0, icon: <TrendingUp className="w-4 h-4 text-emerald-400" />, border: 'border-emerald-500/20 bg-emerald-500/5' },
-          { label: 'Despesas', value: resumo?.totalDespesas ?? 0, icon: <TrendingDown className="w-4 h-4 text-red-400" />,    border: 'border-red-500/20 bg-red-500/5' },
-          { label: 'Saldo',    value: resumo?.saldo ?? 0,         icon: <DollarSign  className="w-4 h-4 text-blue-400" />,    border: 'border-blue-500/20 bg-blue-500/5' },
-          { label: 'Margem',   value: null,                       icon: <BarChart3   className="w-4 h-4 text-purple-400" />,  border: 'border-purple-500/20 bg-purple-500/5' },
-        ].map(({ label, value, icon, border }) => (
-          <div key={label} className={`rounded-2xl p-4 border ${border} flex flex-col gap-2`}>
+          { label: 'Receitas', value: resumo?.totalReceitas ?? 0, icon: <TrendingUp className="w-4 h-4 text-emerald-500" />, accent: 'var(--status-green)' },
+          { label: 'Despesas', value: resumo?.totalDespesas ?? 0, icon: <TrendingDown className="w-4 h-4 text-red-400" />,   accent: 'var(--status-red)' },
+          { label: 'Saldo',    value: resumo?.saldo ?? 0,         icon: <DollarSign  className="w-4 h-4 text-blue-400" />,   accent: 'var(--status-blue)' },
+          { label: 'Margem',   value: null,                       icon: <BarChart3   className="w-4 h-4 text-purple-400" />, accent: 'var(--status-purple)' },
+        ].map(({ label, value, icon, accent }) => (
+          <div key={label} className="card p-4 flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-400">{label}</span>
-              <div className="p-1.5 rounded-xl bg-white/5">{icon}</div>
+              <span className="text-sm font-medium text-ink-soft">{label}</span>
+              <div className="p-1.5 rounded-xl bg-fill">{icon}</div>
             </div>
-            <p className="text-xl font-bold text-white">
+            <p className="text-xl font-bold text-ink">
               {loadingFin ? '...' : label === 'Margem'
                 ? `${resumo?.margemLucro ?? 0}%`
                 : formatCurrency(value as number)}
@@ -198,73 +191,65 @@ export default function SafrasPage() {
         ))}
       </div>
 
-      {/* ── Custo Realizado — respeita período e fazenda global ── */}
       <PainelCustoRealizado
         fazendaId={propriedadeId}
         safraId={safraId}
         periodo={periodo}
       />
 
-      {/* ── Evolução Mensal ── */}
-      <div className="rounded-2xl border border-white/10 bg-white/3 p-5">
-        <h3 className="text-sm font-semibold text-gray-300 mb-1">Evolução Mensal</h3>
+      <div className="card p-5">
+        <h3 className="text-sm font-semibold text-ink mb-1">Evolução Mensal</h3>
         <div className="flex gap-4 mb-3">
-          <span className="flex items-center gap-1 text-xs text-gray-400">
+          <span className="flex items-center gap-1 text-xs text-ink-dim">
             <span className="w-2 h-2 rounded-sm bg-emerald-500 inline-block" /> Receitas
           </span>
-          <span className="flex items-center gap-1 text-xs text-gray-400">
+          <span className="flex items-center gap-1 text-xs text-ink-dim">
             <span className="w-2 h-2 rounded-sm bg-red-500 inline-block" /> Despesas
           </span>
         </div>
         {loadingFin ? (
-          <div className="h-32 flex items-center justify-center text-gray-500 text-sm">Carregando...</div>
+          <div className="h-32 flex items-center justify-center text-ink-dim text-sm">Carregando...</div>
         ) : (
           <GraficoEvolucao dados={evolucao} />
         )}
       </div>
 
-      {/* ── Formulário ── */}
       {showForm && (
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6 space-y-4">
-          <h2 className="text-green-200 font-semibold">{editing ? 'Editar Safra' : 'Nova Safra'}</h2>
+        <div className="card p-6 space-y-4">
+          <h2 className="text-ink font-semibold">{editing ? 'Editar Safra' : 'Nova Safra'}</h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="text-green-400 text-sm block mb-1">Nome *</label>
+              <label className="label">Nome *</label>
               <input value={form.nome} onChange={e => setForm(p => ({ ...p, nome: e.target.value }))}
-                placeholder="Ex: Safra Soja 25/26"
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+                placeholder="Ex: Safra Soja 25/26" className="input" />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Cultura</label>
+              <label className="label">Cultura</label>
               <input value={form.cultura} onChange={e => setForm(p => ({ ...p, cultura: e.target.value }))}
-                placeholder="Ex: Soja, Milho, Sorgo"
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+                placeholder="Ex: Soja, Milho, Sorgo" className="input" />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Ano</label>
+              <label className="label">Ano</label>
               <input value={form.ano} onChange={e => setForm(p => ({ ...p, ano: e.target.value }))}
-                placeholder="Ex: 2025/2026"
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+                placeholder="Ex: 2025/2026" className="input" />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Área (ha)</label>
+              <label className="label">Área (ha)</label>
               <input type="number" value={form.areaHectares}
                 onChange={e => setForm(p => ({ ...p, areaHectares: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+                className="input" />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Status</label>
-              <select value={form.status} onChange={e => setForm(p => ({ ...p, status: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600">
+              <label className="label">Status</label>
+              <select value={form.status} onChange={e => setForm(p => ({ ...p, status: e.target.value }))} className="input">
                 <option value="planejamento">Planejamento</option>
                 <option value="em_andamento">Em Andamento</option>
                 <option value="finalizada">Finalizada</option>
               </select>
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Propriedade</label>
-              <select value={form.propriedadeId} onChange={e => setForm(p => ({ ...p, propriedadeId: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600">
+              <label className="label">Propriedade</label>
+              <select value={form.propriedadeId} onChange={e => setForm(p => ({ ...p, propriedadeId: e.target.value }))} className="input">
                 <option value="">Selecione a propriedade</option>
                 {propriedades.map(p => (
                   <option key={p.id} value={p.id}>{p.nome}</option>
@@ -272,80 +257,71 @@ export default function SafrasPage() {
               </select>
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Data Início</label>
+              <label className="label">Data Início</label>
               <input type="date" value={form.dataInicio}
                 onChange={e => setForm(p => ({ ...p, dataInicio: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+                className="input" />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Data Fim</label>
+              <label className="label">Data Fim</label>
               <input type="date" value={form.dataFim}
                 onChange={e => setForm(p => ({ ...p, dataFim: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+                className="input" />
             </div>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setShowForm(false)}
-              className="px-4 py-2 border border-[#243324] text-green-600 rounded-xl text-sm">Cancelar</button>
-            <button onClick={handleSave} disabled={saving}
-              className="px-6 py-2 bg-green-600 hover:bg-green-500 text-white rounded-xl text-sm font-medium disabled:opacity-50">
+            <button onClick={() => setShowForm(false)} className="btn-secondary">Cancelar</button>
+            <button onClick={handleSave} disabled={saving} className="btn-primary">
               {saving ? 'Salvando...' : 'Salvar'}
             </button>
           </div>
         </div>
       )}
 
-      {/* ── Lista de safras ── */}
       <div>
-        <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-widest mb-4">Safras Cadastradas</h2>
+        <h2 className="text-sm font-semibold text-ink-dim uppercase tracking-wide mb-4">Safras Cadastradas</h2>
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-          </div>
+          <div className="loading-center"><div className="spinner" /></div>
         ) : safras.length === 0 ? (
-          <div className="text-center py-12 text-green-700">
-            <Sprout className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p>Nenhuma safra cadastrada</p>
-            {canCreate && <p className="text-sm mt-1">Clique em "Nova Safra" para começar</p>}
+          <div className="empty-state">
+            <Sprout className="w-10 h-10 text-ink-dim opacity-40" />
+            <p className="empty-state-text">Nenhuma safra cadastrada</p>
+            {canCreate && <p className="text-ink-dim text-sm mt-1">Clique em "Nova Safra" para começar</p>}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {safras.map(s => (
-              <div key={s.id} className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-5 space-y-3">
+              <div key={s.id} className="card p-5 space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h3 className="text-green-100 font-semibold">{s.nome}</h3>
-                    {s.propriedade && <p className="text-green-600 text-xs mt-0.5">{s.propriedade.nome}</p>}
+                    <h3 className="text-ink font-semibold">{s.nome}</h3>
+                    {s.propriedade && <p className="text-ink-dim text-xs mt-0.5">{s.propriedade.nome}</p>}
                   </div>
                   <div className="flex gap-2">
                     {canEdit && (
-                      <button onClick={() => openEdit(s)} className="p-1.5 text-green-600 hover:text-green-400">
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                      <button onClick={() => openEdit(s)} className="btn-icon"><Edit2 className="w-4 h-4" /></button>
                     )}
                     {canDelete && (
-                      <button onClick={() => handleDelete(s.id)} className="p-1.5 text-red-600 hover:text-red-400">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <button onClick={() => handleDelete(s.id)} className="btn-icon-danger"><Trash2 className="w-4 h-4" /></button>
                     )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {s.cultura && <span className="text-xs px-2 py-0.5 bg-green-900/30 text-green-400 rounded-full border border-green-800/40">{s.cultura}</span>}
-                  {s.ano     && <span className="text-xs px-2 py-0.5 bg-blue-900/30 text-blue-400 rounded-full border border-blue-800/40">{s.ano}</span>}
-                  <span className={`text-xs px-2 py-0.5 rounded-full border ${STATUS_COLORS[s.status] || STATUS_COLORS.planejamento}`}>
+                  {s.cultura && <span className="badge badge-green">{s.cultura}</span>}
+                  {s.ano     && <span className="badge badge-blue">{s.ano}</span>}
+                  <span className={`badge ${STATUS_BADGE[s.status] || 'badge-neutral'}`}>
                     {STATUS_LABELS[s.status] || s.status}
                   </span>
                 </div>
                 {s.areaHectares && (
-                  <p className="text-green-600 text-xs">{Number(s.areaHectares).toLocaleString('pt-BR')} ha</p>
+                  <p className="text-ink-dim text-xs">{Number(s.areaHectares).toLocaleString('pt-BR')} ha</p>
                 )}
                 {(s.dataInicio || s.dataFim) && (
-                  <div className="flex items-center gap-1 text-green-700 text-xs">
+                  <div className="flex items-center gap-1 text-ink-dim text-xs">
                     <Calendar className="w-3 h-3" />
-                    {s.dataInicio ? new Date(s.dataInicio).toLocaleDateString('pt-BR') : '?'}
+                    {formatarData(s.dataInicio)}
                     {' → '}
-                    {s.dataFim ? new Date(s.dataFim).toLocaleDateString('pt-BR') : '?'}
+                    {formatarData(s.dataFim)}
                   </div>
                 )}
               </div>

@@ -8,8 +8,9 @@ import { FileText } from 'lucide-react'
 const fields = [
   { key: 'titulo', label: 'Título', required: true },
   { key: 'descricao', label: 'Descrição' },
+  { key: 'url', label: 'Link do documento (URL)' },
   { key: 'tipo', label: 'Tipo' },
-  { key: 'status', label: 'Status' },
+  { key: 'status', label: 'Status', options: ['ativo', 'inativo'] },
 ]
 
 export default function DocumentosPage() {

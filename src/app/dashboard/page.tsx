@@ -1,23 +1,21 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Cookies from 'js-cookie'
-import api from '@/lib/api' 
+import api from '@/lib/api'
 import {
   Users, UserCheck, Package, FileText,
   TrendingUp, TrendingDown, CloudRain, Thermometer,
-  Wind, Droplets, Activity, AlertTriangle, RefreshCw,
-  Leaf, BarChart3
+  Wind, Droplets, Activity, AlertTriangle, RefreshCw, Leaf, BarChart3,
 } from 'lucide-react'
 
 const COMMODITIES = [
-  { key: 'soja',      label: 'Soja',      unidade: 'R$/sc 60kg', cor: 'text-yellow-400', bg: 'border-yellow-500/20 bg-yellow-500/5' },
-  { key: 'milho',     label: 'Milho',     unidade: 'R$/sc 60kg', cor: 'text-orange-400', bg: 'border-orange-500/20 bg-orange-500/5' },
-  { key: 'boi_gordo', label: 'Boi Gordo', unidade: 'R$/@',       cor: 'text-red-400',    bg: 'border-red-500/20 bg-red-500/5' },
-  { key: 'cafe',      label: 'Café',      unidade: 'R$/sc 60kg', cor: 'text-amber-400',  bg: 'border-amber-500/20 bg-amber-500/5' },
-  { key: 'algodao',   label: 'Algodão',   unidade: 'R$/arroba',  cor: 'text-blue-400',   bg: 'border-blue-500/20 bg-blue-500/5' },
-  { key: 'trigo',     label: 'Trigo',     unidade: 'R$/sc 60kg', cor: 'text-green-400',  bg: 'border-green-500/20 bg-green-500/5' },
-  { key: 'sorgo',     label: 'Sorgo',     unidade: 'R$/sc 60kg', cor: 'text-purple-400', bg: 'border-purple-500/20 bg-purple-500/5' },
+  { key: 'soja',      label: 'Soja',      unidade: 'R$/sc 60kg' },
+  { key: 'milho',     label: 'Milho',     unidade: 'R$/sc 60kg' },
+  { key: 'boi_gordo', label: 'Boi Gordo', unidade: 'R$/@'       },
+  { key: 'cafe',      label: 'Café',      unidade: 'R$/sc 60kg' },
+  { key: 'algodao',   label: 'Algodão',   unidade: 'R$/arroba'  },
+  { key: 'trigo',     label: 'Trigo',     unidade: 'R$/sc 60kg' },
+  { key: 'sorgo',     label: 'Sorgo',     unidade: 'R$/sc 60kg' },
 ]
 
 const gerarCotacoes = () => ({
@@ -39,8 +37,6 @@ const gerarClima = () => ({
 })
 
 export default function DashboardPage() {
-  const router = useRouter()
-
   const [perfil,     setPerfil]     = useState('')
   const [permissoes, setPermissoes] = useState<Record<string, any>>({})
   const [stats,      setStats]      = useState({ users: 0, clientes: 0, contratos: 0, estoque: 0 })
@@ -91,62 +87,87 @@ export default function DashboardPage() {
     }, 800)
   }
 
-  return (
-    <div className="space-y-4">
+  const STAT_CARDS = [
+    { label: 'Usuários',  value: stats.users,     icon: Users,     modulo: null,        accent: 'var(--status-purple)' },
+    { label: 'Clientes',  value: stats.clientes,  icon: UserCheck, modulo: 'clientes',  accent: 'var(--status-blue)'   },
+    { label: 'Contratos', value: stats.contratos, icon: FileText,  modulo: 'contratos', accent: 'var(--status-amber)'  },
+    { label: 'Estoque',   value: stats.estoque,   icon: Package,   modulo: 'estoque',   accent: 'var(--status-orange)' },
+  ]
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { label: 'Usuários',  value: stats.users,     icon: Users,     color: 'text-pink-400',   modulo: null },
-          { label: 'Clientes',  value: stats.clientes,  icon: UserCheck, color: 'text-blue-400',   modulo: 'clientes' },
-          { label: 'Contratos', value: stats.contratos, icon: FileText,  color: 'text-yellow-400', modulo: 'contratos' },
-          { label: 'Estoque',   value: stats.estoque,   icon: Package,   color: 'text-orange-400', modulo: 'estoque' },
-        ]
-          .filter(s => temPermissao(s.modulo))
-          .map(stat => (
-            <div key={stat.label} className="card flex items-center gap-3 p-4">
-              <div className="w-10 h-10 bg-[#1a251a] rounded-xl flex items-center justify-center flex-shrink-0">
-                <stat.icon className={`w-5 h-5 ${stat.color}`} />
-              </div>
-              <div>
-                <div className="font-display text-2xl text-green-100">{stat.value}</div>
-                <div className="text-green-600 text-xs">{stat.label}</div>
-              </div>
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      {/* KPI stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+        {STAT_CARDS.filter(s => temPermissao(s.modulo)).map(stat => (
+          <div key={stat.label} className="card" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{
+              width: 40, height: 40, borderRadius: 10,
+              backgroundColor: 'var(--fill)',
+              border: '1px solid var(--line)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+              color: stat.accent,
+            }}>
+              <stat.icon size={18} />
             </div>
-          ))}
+            <div>
+              <div className="stat-value">{stat.value}</div>
+              <div className="stat-label">{stat.label}</div>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* CotaçãoFlow */}
-      <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-yellow-400" />
-            <h2 className="text-xs font-semibold text-yellow-300">CotaçãoFlow</h2>
-            <span className="text-[10px] text-gray-500">Commodities Agrícolas</span>
+      {/* Commodities */}
+      <div className="card" style={{ padding: '16px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Activity size={15} style={{ color: 'var(--status-amber)' }} />
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>CotaçãoFlow</span>
+            <span style={{ fontSize: 11, color: 'var(--ink-dim)' }}>Commodities Agrícolas</span>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-[10px] text-gray-600">
-              Atualizado: {ultimaAtt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 11, color: 'var(--ink-dim)' }}>
+              {ultimaAtt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </span>
-            <button onClick={atualizar}
-              className="w-6 h-6 bg-yellow-900/30 border border-yellow-800/40 rounded-md flex items-center justify-center text-yellow-600 hover:text-yellow-400">
-              <RefreshCw className={`w-3 h-3 ${loadingCot ? 'animate-spin' : ''}`} />
+            <button
+              onClick={atualizar}
+              className="btn-icon"
+              style={{ width: 26, height: 26 }}
+            >
+              <RefreshCw size={12} className={loadingCot ? 'animate-spin' : ''} />
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: 8 }}>
           {COMMODITIES.map(c => {
             const cot = cotacoes[c.key]
             const subiu = cot.variacao >= 0
             return (
-              <div key={c.key} className={`rounded-lg p-1.5 border ${c.bg} flex flex-col gap-0.5`}>
-                <span className="text-[9px] text-gray-400 font-medium">{c.label}</span>
-                <span className={`text-[11px] font-bold ${c.cor}`}>R$ {cot.preco.toFixed(2)}</span>
-                <span className={`text-[9px] font-medium flex items-center gap-0.5 ${subiu ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {subiu ? <TrendingUp className="w-2.5 h-2.5" /> : <TrendingDown className="w-2.5 h-2.5" />}
-                  {subiu ? '+' : ''}{cot.variacao.toFixed(2)}%
+              <div key={c.key} style={{
+                borderRadius: 8,
+                padding: '10px 10px',
+                backgroundColor: 'var(--fill)',
+                border: '1px solid var(--line)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
+              }}>
+                <span style={{ fontSize: 10, color: 'var(--ink-dim)', fontWeight: 500 }}>{c.label}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
+                  R$ {cot.preco.toFixed(2)}
                 </span>
-                <span className="text-[8px] text-gray-600">{c.unidade}</span>
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 3,
+                  fontSize: 10, fontWeight: 600,
+                  color: subiu ? 'var(--status-green)' : 'var(--status-red)',
+                }}>
+                  {subiu ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                  {subiu ? '+' : ''}{cot.variacao.toFixed(2)}%
+                </div>
+                <span style={{ fontSize: 9, color: 'var(--ink-dim)' }}>{c.unidade}</span>
               </div>
             )
           })}
@@ -154,62 +175,84 @@ export default function DashboardPage() {
       </div>
 
       {/* Clima + Monitoramento */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-blue-500/20 bg-blue-500/3 p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <CloudRain className="w-5 h-5 text-blue-400" />
-            <h2 className="text-sm font-semibold text-blue-300">Registros Climáticos</h2>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl p-3 border border-orange-500/20 bg-orange-500/5 flex items-center gap-3">
-              <Thermometer className="w-6 h-6 text-orange-400 flex-shrink-0" />
-              <div><p className="text-xs text-gray-400">Temperatura</p><p className="text-lg font-bold text-orange-400">{clima.temperatura}°C</p></div>
-            </div>
-            <div className="rounded-xl p-3 border border-blue-500/20 bg-blue-500/5 flex items-center gap-3">
-              <Droplets className="w-6 h-6 text-blue-400 flex-shrink-0" />
-              <div><p className="text-xs text-gray-400">Umidade</p><p className="text-lg font-bold text-blue-400">{clima.umidade}%</p></div>
-            </div>
-            <div className="rounded-xl p-3 border border-cyan-500/20 bg-cyan-500/5 flex items-center gap-3">
-              <Wind className="w-6 h-6 text-cyan-400 flex-shrink-0" />
-              <div><p className="text-xs text-gray-400">Vento</p><p className="text-lg font-bold text-cyan-400">{clima.vento} km/h</p></div>
-            </div>
-            <div className="rounded-xl p-3 border border-indigo-500/20 bg-indigo-500/5 flex items-center gap-3">
-              <CloudRain className="w-6 h-6 text-indigo-400 flex-shrink-0" />
-              <div><p className="text-xs text-gray-400">Chuva</p><p className="text-lg font-bold text-indigo-400">{clima.chuva} mm</p></div>
-            </div>
-          </div>
-          <div className="mt-3 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs text-gray-400">Condição atual</p>
-            <p className="text-sm text-white font-medium">{clima.condicao}</p>
-          </div>
-          <p className="text-xs text-gray-600 mt-2 text-center">🔒 Integração com estação meteorológica em breve</p>
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
 
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/3 p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <Activity className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-emerald-300">Monitoramento</h2>
+        {/* Clima */}
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+            <CloudRain size={15} style={{ color: 'var(--status-blue)' }} />
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>Registros Climáticos</span>
           </div>
-          <div className="space-y-3">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             {[
-              { icon: AlertTriangle, label: 'Pragas e Doenças',           color: 'text-yellow-400', bg: 'border-yellow-500/20 bg-yellow-500/5', badge: 'bg-yellow-900/40 text-yellow-400 border-yellow-800/40' },
-              { icon: Droplets,      label: 'Irrigação',                   color: 'text-blue-400',   bg: 'border-blue-500/20 bg-blue-500/5',     badge: 'bg-blue-900/40 text-blue-400 border-blue-800/40' },
-              { icon: Leaf,          label: 'Desenvolvimento das Culturas', color: 'text-green-400',  bg: 'border-green-500/20 bg-green-500/5',   badge: 'bg-green-900/40 text-green-400 border-green-800/40' },
-              { icon: BarChart3,     label: 'Produtividade por Talhão',    color: 'text-purple-400', bg: 'border-purple-500/20 bg-purple-500/5', badge: 'bg-purple-900/40 text-purple-400 border-purple-800/40' },
+              { icon: Thermometer, label: 'Temperatura', value: `${clima.temperatura}°C`, color: 'var(--status-orange)' },
+              { icon: Droplets,    label: 'Umidade',     value: `${clima.umidade}%`,       color: 'var(--status-blue)' },
+              { icon: Wind,        label: 'Vento',       value: `${clima.vento} km/h`,     color: 'var(--ink-soft)' },
+              { icon: CloudRain,   label: 'Chuva',       value: `${clima.chuva} mm`,       color: 'var(--status-blue)' },
             ].map(item => (
-              <div key={item.label} className={`rounded-xl p-3 border ${item.bg} flex items-center justify-between`}>
-                <div className="flex items-center gap-2">
-                  <item.icon className={`w-4 h-4 ${item.color}`} />
-                  <span className="text-sm text-gray-300">{item.label}</span>
+              <div key={item.label} style={{
+                padding: '10px 12px',
+                backgroundColor: 'var(--fill)',
+                border: '1px solid var(--line)',
+                borderRadius: 8,
+                display: 'flex', alignItems: 'center', gap: 10,
+              }}>
+                <item.icon size={18} style={{ color: item.color, flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: 10, color: 'var(--ink-dim)' }}>{item.label}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', marginTop: 1 }}>{item.value}</div>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full border ${item.badge}`}>Em breve</span>
               </div>
             ))}
           </div>
-          <p className="text-xs text-gray-600 mt-3 text-center">🔒 Módulo completo em desenvolvimento</p>
+          <div style={{
+            marginTop: 10, padding: '8px 12px',
+            backgroundColor: 'var(--fill)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
+          }}>
+            <div style={{ fontSize: 10, color: 'var(--ink-dim)' }}>Condição atual</div>
+            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', marginTop: 2 }}>{clima.condicao}</div>
+          </div>
+          <p style={{ fontSize: 11, color: 'var(--ink-dim)', marginTop: 8, textAlign: 'center' }}>
+            Integração com estação meteorológica em breve
+          </p>
         </div>
-      </div>
 
+        {/* Monitoramento */}
+        <div className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+            <Activity size={15} style={{ color: 'var(--brand)' }} />
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>Monitoramento</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {[
+              { icon: AlertTriangle, label: 'Pragas e Doenças',            accent: 'var(--status-amber)' },
+              { icon: Droplets,      label: 'Irrigação',                    accent: 'var(--status-blue)' },
+              { icon: Leaf,          label: 'Desenvolvimento das Culturas', accent: 'var(--status-green)' },
+              { icon: BarChart3,     label: 'Produtividade por Talhão',    accent: 'var(--status-purple)' },
+            ].map(item => (
+              <div key={item.label} style={{
+                padding: '10px 12px',
+                backgroundColor: 'var(--fill)',
+                border: '1px solid var(--line)',
+                borderRadius: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <item.icon size={15} style={{ color: item.accent }} />
+                  <span style={{ fontSize: 13, color: 'var(--ink-soft)' }}>{item.label}</span>
+                </div>
+                <span className="badge-neutral">Em breve</span>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: 11, color: 'var(--ink-dim)', marginTop: 10, textAlign: 'center' }}>
+            Módulo completo em desenvolvimento
+          </p>
+        </div>
+
+      </div>
     </div>
   )
 }

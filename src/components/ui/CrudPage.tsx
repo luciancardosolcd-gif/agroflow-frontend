@@ -3,7 +3,9 @@ import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import api from '@/lib/api'
 import Cookies from 'js-cookie'
-import { Plus, Trash2, Edit, Search, RefreshCw } from 'lucide-react'
+import { Plus, Trash2, Edit, Search, RefreshCw, X } from 'lucide-react'
+import { formatarData } from '@/lib/dates'
+import { mensagemErro } from '@/lib/erros'
 
 interface FieldDef {
   key: string
@@ -22,33 +24,24 @@ interface CrudPageProps {
   safraId?: string
 }
 
-export default function CrudPage({
-  title, endpoint, fields, fazendaId, safraId
-}: CrudPageProps) {
+export default function CrudPage({ title, endpoint, fields, fazendaId, safraId }: CrudPageProps) {
   const router = useRouter()
   const [items, setItems] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
 
-  const [perfil, setPerfil] = useState<string>(() => {
-    try { const u = Cookies.get('user'); return u ? JSON.parse(u).perfil || '' : '' }
-    catch { return '' }
-  })
-  const [permissoes, setPermissoes] = useState<Record<string, any>>(() => {
-    try { const u = Cookies.get('user'); return u ? JSON.parse(u).permissoes || {} : {} }
-    catch { return {} }
-  })
+  const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState<Record<string, unknown> | null>(null)
+  const [form, setForm] = useState<Record<string, any>>({})
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    try {
-      const u = Cookies.get('user')
-      if (u) {
-        const parsed = JSON.parse(u)
-        setPerfil(parsed.perfil || '')
-        setPermissoes(parsed.permissoes || {})
-      }
-    } catch {}
-  }, [])
+  const [perfil] = useState<string>(() => {
+    try { const u = Cookies.get('user'); return u ? JSON.parse(u).perfil || '' : '' } catch { return '' }
+  })
+  const [permissoes] = useState<Record<string, any>>(() => {
+    try { const u = Cookies.get('user'); return u ? JSON.parse(u).permissoes || {} : {} } catch { return {} }
+  })
 
   const getModulo = () => {
     if (endpoint.includes('financeiro'))   return 'financeiro'
@@ -62,14 +55,12 @@ export default function CrudPage({
     return null
   }
 
-  const modulo  = getModulo()
-  const isAdmin = perfil === 'admin'
-  const perm    = modulo ? (permissoes[modulo] || {}) : {}
-
+  const modulo    = getModulo()
+  const isAdmin   = perfil === 'admin'
+  const perm      = modulo ? (permissoes[modulo] || {}) : {}
   const canCreate = isAdmin || perm.criar   === true
   const canEdit   = isAdmin || perm.editar  === true
   const canDelete = isAdmin || perm.deletar === true
-
   const isFinanceiro = endpoint.includes('financeiro')
 
   const load = useCallback(async () => {
@@ -78,7 +69,6 @@ export default function CrudPage({
     if (fazendaId && fazendaId !== '') params.push(`fazendaId=${fazendaId}`)
     if (safraId   && safraId   !== '') params.push(`safraId=${safraId}`)
     if (params.length > 0) url += `?${params.join('&')}`
-
     setLoading(true)
     try {
       const { data } = await api.get(url)
@@ -92,13 +82,55 @@ export default function CrudPage({
 
   useEffect(() => { load() }, [load])
 
-  const handleNew  = () => { if (isFinanceiro) router.push('/financeiro/novo') }
-  const handleEdit = (item: Record<string, unknown>) => {
-    if (isFinanceiro) router.push(`/financeiro/editar/${item.id}`)
+  const handleNew = () => {
+    if (isFinanceiro) { router.push('/financeiro/novo'); return }
+    setEditing(null)
+    const initial: Record<string, any> = {}
+    fields.forEach(f => { initial[f.key] = '' })
+    setError('')
+    setForm(initial)
+    setShowModal(true)
   }
+
+  const handleEdit = (item: Record<string, unknown>) => {
+    if (isFinanceiro) { router.push(`/financeiro/editar/${item.id}`); return }
+    setEditing(item)
+    const initial: Record<string, any> = {}
+    fields.forEach(f => {
+      const v = item[f.key]
+      initial[f.key] = f.type === 'date' && typeof v === 'string' && v ? v.split('T')[0] : (v ?? '')
+    })
+    setError('')
+    setForm(initial)
+    setShowModal(true)
+  }
+
+  const handleSave = async () => {
+    const faltando = fields.find(f => f.required && !String(form[f.key] ?? '').trim())
+    if (faltando) { setError(`Preencha o campo "${faltando.label}"`); return }
+    setSaving(true)
+    setError('')
+    try {
+      const payload: Record<string, any> = {}
+      fields.forEach(f => {
+        const v = form[f.key]
+        if (v !== '' && v !== undefined && v !== null) payload[f.key] = v
+      })
+      if (editing) await api.put(`${endpoint}/${editing.id}`, payload)
+      else await api.post(endpoint, payload)
+      setShowModal(false)
+      load()
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { message?: string } } }
+      setError(err.response?.data?.message || 'Erro ao salvar')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleDelete = async (id: unknown) => {
     if (!confirm('Confirmar exclusão?')) return
-    try { await api.delete(`${endpoint}/${id}`); load() } catch {}
+    try { await api.delete(`${endpoint}/${id}`); load() } catch (e) { alert(mensagemErro(e)) }
   }
 
   const filtered = items.filter(item =>
@@ -110,112 +142,120 @@ export default function CrudPage({
     const val = String(item[f.key] || '-')
     if (f.key === 'tipo') {
       return (
-        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-          val === 'RECEITA' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-        }`}>{val}</span>
+        <span className={val === 'RECEITA' ? 'badge-green' : 'badge-red'}>
+          {val}
+        </span>
       )
     }
     if (f.key === 'status') {
-      const colors: Record<string, string> = {
-        pago: 'bg-green-500/20 text-green-400',
-        pendente: 'bg-yellow-500/20 text-yellow-400',
-        'Em Aberto': 'bg-blue-500/20 text-blue-400',
+      const cls: Record<string, string> = {
+        pago: 'badge-green', Pago: 'badge-green',
+        pendente: 'badge-amber', Pendente: 'badge-amber',
+        'Em Aberto': 'badge-blue',
+        inativo: 'badge-red', Inativo: 'badge-red',
+        ativo: 'badge-green', Ativo: 'badge-green',
       }
-      return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${colors[val] || 'bg-gray-500/20 text-gray-400'}`}>{val}</span>
+      return <span className={cls[val] || 'badge-neutral'}>{val}</span>
     }
     if (f.key === 'valor') {
       const num = parseFloat(val)
       if (!isNaN(num)) {
+        const isReceita = item['tipo'] === 'RECEITA'
         return (
-          <span className={item['tipo'] === 'RECEITA' ? 'text-green-400 font-medium' : 'text-red-400 font-medium'}>
-            {item['tipo'] === 'RECEITA' ? '+' : '-'}
+          <span style={{ color: isReceita ? 'var(--status-green)' : 'var(--status-red)', fontWeight: 500 }}>
+            {isReceita ? '+' : '-'}
             {num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </span>
         )
       }
     }
     if ((f.type === 'date' || f.key === 'data' || f.key === 'dataVencimento') && val && val !== '-') {
-      const date = new Date(val)
-      if (!isNaN(date.getTime())) return <span className="truncate block max-w-[200px]">{date.toLocaleDateString('pt-BR')}</span>
+      return <span style={{ display: 'block', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatarData(val)}</span>
     }
-    return <span className="truncate block max-w-[200px]">{val}</span>
+    return <span style={{ display: 'block', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{val}</span>
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      {/* Page header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div>
-          <h2 className="text-base font-semibold text-white">{title}</h2>
-          <p className="text-xs text-green-600">
+          <h1 style={{ fontSize: 20, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.2, marginBottom: 2 }}>{title}</h1>
+          <p style={{ fontSize: 12, color: 'var(--ink-dim)' }}>
             {items.length} registro{items.length !== 1 ? 's' : ''} encontrado{items.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={load} className="btn-secondary"><RefreshCw className="w-4 h-4" /></button>
+        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+          <button onClick={load} className="btn-icon" title="Atualizar">
+            <RefreshCw size={14} />
+          </button>
           {canCreate && (
             <button onClick={handleNew} className="btn-primary">
-              <Plus className="w-4 h-4" />Novo
+              <Plus size={14} /> Novo
             </button>
           )}
         </div>
       </div>
 
-      <div className="card">
-        <div className="flex items-center gap-3 bg-[#1a251a] rounded-lg px-4 py-2.5 mb-6 border border-[#243324]">
-          <Search className="w-4 h-4 text-green-600" />
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={`Buscar em ${title.toLowerCase()}...`}
-            className="bg-transparent text-sm text-green-300 placeholder-green-700 outline-none flex-1"
-          />
+      {/* Table card */}
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        {/* Search */}
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--line)' }}>
+          <div className="search-bar" style={{ maxWidth: 360 }}>
+            <Search size={13} style={{ color: 'var(--ink-dim)', flexShrink: 0 }} />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={`Buscar em ${title.toLowerCase()}...`}
+            />
+          </div>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
-          </div>
+          <div className="loading-center"><div className="spinner" /></div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-green-700">
-            <div className="text-4xl mb-3">📋</div>
-            <div>Nenhum registro encontrado</div>
+          <div className="empty-state">
+            <div className="empty-state-text">Nenhum registro encontrado</div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-[#243324]">
-                  {displayFields.map(f => (
-                    <th key={f.key} className="text-left py-3 px-4 text-green-600 font-medium">{f.label}</th>
-                  ))}
-                  {(canEdit || canDelete) && (
-                    <th className="text-right py-3 px-4 text-green-600 font-medium">Ações</th>
-                  )}
+                <tr>
+                  {displayFields.map(f => <th key={f.key}>{f.label}</th>)}
+                  {(canEdit || canDelete) && <th style={{ textAlign: 'right' }}>Ações</th>}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((item, i) => (
                   <tr
                     key={String(item.id || i)}
-                    className="border-b border-[#1a251a] hover:bg-[#1a251a]/50 transition-colors cursor-pointer"
+                    style={{ cursor: canEdit ? 'pointer' : 'default' }}
                     onClick={() => canEdit && handleEdit(item)}
                   >
                     {displayFields.map(f => (
-                      <td key={f.key} className="py-3 px-4 text-green-300">{renderCell(item, f)}</td>
+                      <td key={f.key}>{renderCell(item, f)}</td>
                     ))}
                     {(canEdit || canDelete) && (
-                      <td className="py-3 px-4" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-2">
+                      <td onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                           {canEdit && (
-                            <button onClick={() => handleEdit(item)}
-                              className="w-8 h-8 bg-[#1a251a] hover:bg-green-900/40 rounded-lg flex items-center justify-center text-green-600 hover:text-green-400 transition-colors border border-[#243324]">
-                              <Edit className="w-3.5 h-3.5" />
+                            <button
+                              onClick={() => handleEdit(item)}
+                              className="btn-icon"
+                              title="Editar"
+                            >
+                              <Edit size={13} />
                             </button>
                           )}
                           {canDelete && (
-                            <button onClick={() => handleDelete(item.id)}
-                              className="w-8 h-8 bg-[#1a251a] hover:bg-red-900/40 rounded-lg flex items-center justify-center text-green-600 hover:text-red-400 transition-colors border border-[#243324]">
-                              <Trash2 className="w-3.5 h-3.5" />
+                            <button
+                              onClick={() => handleDelete(item.id)}
+                              className="btn-icon btn-icon-danger"
+                              title="Excluir"
+                            >
+                              <Trash2 size={13} />
                             </button>
                           )}
                         </div>
@@ -228,6 +268,61 @@ export default function CrudPage({
           </div>
         )}
       </div>
+
+      {/* Modal */}
+      {showModal && (
+        <div className="modal-backdrop">
+          <div className="modal-panel">
+            <div className="modal-header">
+              <h2 className="modal-title">
+                {editing ? `Editar ${title}` : 'Novo registro'}
+              </h2>
+              <button
+                onClick={() => setShowModal(false)}
+                className="btn-icon"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {error && <div className="alert-error">{error}</div>}
+              {fields.map(f => (
+                <div key={f.key}>
+                  <label className="label">
+                    {f.label}
+                    {f.required && <span style={{ color: 'var(--status-red)', marginLeft: 2 }}>*</span>}
+                  </label>
+                  {f.options ? (
+                    <select
+                      value={form[f.key] ?? ''}
+                      onChange={e => setForm({ ...form, [f.key]: e.target.value })}
+                      className="input"
+                    >
+                      <option value="">Selecione...</option>
+                      {f.options.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : (
+                    <input
+                      type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+                      value={form[f.key] ?? ''}
+                      onChange={e => setForm({ ...form, [f.key]: e.target.value })}
+                      className="input"
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="modal-footer">
+              <button onClick={() => setShowModal(false)} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>
+                Cancelar
+              </button>
+              <button onClick={handleSave} disabled={saving} className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
+                {saving ? <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> : 'Salvar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -13,6 +13,7 @@ import {
   PieChart, Pie, Cell, LineChart, Line, Legend,
 } from 'recharts';
 import { usePropriedade } from '@/contexts/PropriedadeContext';
+import { formatarData } from '@/lib/dates';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '';
 const CORES_SEGMENTO = ['#22c55e','#3b82f6','#f97316','#ef4444','#a855f7','#eab308','#06b6d4','#ec4899','#14b8a6','#64748b'];
@@ -23,8 +24,7 @@ function formatCurrency(valor: number, moeda = 'BRL') {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: moeda, minimumFractionDigits: 2 }).format(valor);
 }
 function formatDate(dateStr: string) {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('pt-BR');
+  return formatarData(dateStr);
 }
 
 export default function CotacoesInsumosPage() {

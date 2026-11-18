@@ -10,7 +10,22 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Prevents flash of wrong theme — runs before React hydrates */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            var t = localStorage.getItem('agroflow-theme');
+            if (t === 'light') {
+              document.documentElement.classList.remove('dark');
+            } else {
+              document.documentElement.classList.add('dark');
+            }
+          } catch(e) {
+            document.documentElement.classList.add('dark');
+          }
+        ` }} />
+      </head>
       <body>
         <SafraProvider>
           <PropriedadeProvider>

@@ -39,7 +39,6 @@ function formatBRL(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-// Converte PeriodoFiltro em {inicio, fim} no formato YYYY-MM-DD
 function resolverDatas(periodo?: PeriodoFiltro): { inicio: string; fim: string } {
   const hoje = new Date();
   const fmt = (d: Date) => d.toISOString().split('T')[0];
@@ -95,7 +94,8 @@ function DonutChart({ dados, total, tipo }: { dados: CategoriaResumo[]; total: n
   return (
     <div className="relative flex items-center justify-center">
       <svg width="200" height="200" viewBox="0 0 200 200">
-        <circle cx={CENTRO} cy={CENTRO} r={RAIO} fill="none" stroke="#374151" strokeWidth={ESPESSURA} />
+        <circle cx={CENTRO} cy={CENTRO} r={RAIO} fill="none"
+          style={{ stroke: 'var(--fill)' }} strokeWidth={ESPESSURA} />
         {fatias.map((f, i) => (
           <circle key={i} cx={CENTRO} cy={CENTRO} r={RAIO} fill="none"
             stroke={f.cor} strokeWidth={ESPESSURA}
@@ -106,8 +106,8 @@ function DonutChart({ dados, total, tipo }: { dados: CategoriaResumo[]; total: n
         ))}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <span className="text-[10px] text-gray-500 uppercase tracking-widest">Total</span>
-        <span className="text-sm font-bold text-gray-100 leading-tight text-center px-4">{formatBRL(total)}</span>
+        <span className="text-[10px] text-ink-dim uppercase tracking-widest">Total</span>
+        <span className="text-sm font-bold text-ink leading-tight text-center px-4">{formatBRL(total)}</span>
       </div>
     </div>
   );
@@ -119,14 +119,14 @@ function BarraCategoria({ cat, total, cor }: { cat: CategoriaResumo; total: numb
     <div className="group">
       <div className="flex items-center gap-2 mb-1">
         <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cor }} />
-        <span className="text-sm text-gray-300 flex-1 truncate">{cat.code} {cat.name}</span>
-        <span className="text-sm font-semibold text-gray-200 tabular-nums">{formatBRL(cat.total)}</span>
+        <span className="text-sm text-ink flex-1 truncate">{cat.code} {cat.name}</span>
+        <span className="text-sm font-semibold text-ink tabular-nums">{formatBRL(cat.total)}</span>
       </div>
       <div className="flex items-center gap-2" style={{ paddingLeft: '18px' }}>
-        <div className="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
+        <div className="flex-1 bg-fill rounded-full h-1.5 overflow-hidden">
           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: cor }} />
         </div>
-        <span className="text-xs text-gray-500 tabular-nums w-10 text-right">{pct.toFixed(2)}%</span>
+        <span className="text-xs text-ink-dim tabular-nums w-10 text-right">{pct.toFixed(2)}%</span>
       </div>
     </div>
   );
@@ -138,7 +138,6 @@ export default function PainelCustoRealizado({ safraId, fazendaId, periodo }: Pa
   const [erro, setErro] = useState('');
   const [aba, setAba] = useState<'despesa' | 'receita'>('despesa');
 
-  // Se vier período global, usa ele; senão permite filtro manual
   const datasAutomaticas = periodo ? resolverDatas(periodo) : null;
   const [periodoManual, setPeriodoManual] = useState({ inicio: '', fim: '' });
   const datasAtivas = datasAutomaticas ?? periodoManual;
@@ -161,18 +160,15 @@ export default function PainelCustoRealizado({ safraId, fazendaId, periodo }: Pa
 
   if (loading) {
     return (
-      <div className="bg-gray-800/60 rounded-xl border border-gray-700 p-8 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-gray-400 text-sm">Carregando custo realizado...</span>
-        </div>
+      <div className="card p-8">
+        <div className="loading-center"><div className="spinner" /></div>
       </div>
     );
   }
 
   if (erro) {
     return (
-      <div className="bg-gray-800/60 rounded-xl border border-red-500/30 p-6 text-center">
+      <div className="card p-6 text-center">
         <span className="text-red-400 text-sm">{erro}</span>
       </div>
     );
@@ -183,43 +179,40 @@ export default function PainelCustoRealizado({ safraId, fazendaId, periodo }: Pa
   const cores = aba === 'despesa' ? CORES_DESPESA : CORES_RECEITA;
 
   return (
-    <div className="bg-gray-800/60 rounded-xl border border-gray-700 overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-700">
+    <div className="card overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-line">
         <div className="flex items-center gap-2">
-          <svg className="w-5 h-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-5 h-5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
           </svg>
-          <h2 className="text-gray-100 font-semibold text-sm">Custo Realizado</h2>
+          <h2 className="text-ink font-semibold text-sm">Custo Realizado</h2>
         </div>
-        {/* Filtro manual só aparece quando não há período global */}
         {!periodo && (
           <div className="flex items-center gap-2 text-xs">
             <input type="date" value={periodoManual.inicio}
               onChange={(e) => setPeriodoManual((p) => ({ ...p, inicio: e.target.value }))}
-              className="bg-gray-700 border border-gray-600 rounded-md px-2 py-1 text-gray-300 text-xs outline-none focus:border-green-500" />
-            <span className="text-gray-500">até</span>
+              className="input py-1 px-2 text-xs" />
+            <span className="text-ink-dim">até</span>
             <input type="date" value={periodoManual.fim}
               onChange={(e) => setPeriodoManual((p) => ({ ...p, fim: e.target.value }))}
-              className="bg-gray-700 border border-gray-600 rounded-md px-2 py-1 text-gray-300 text-xs outline-none focus:border-green-500" />
+              className="input py-1 px-2 text-xs" />
           </div>
         )}
       </div>
 
-      {/* Resumo geral */}
       {dados && (
-        <div className="grid grid-cols-3 gap-0 border-b border-gray-700">
-          <div className="px-5 py-3 border-r border-gray-700">
-            <p className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Receitas</p>
-            <p className="text-base font-bold text-green-400">{formatBRL(dados.summary.totalReceitas)}</p>
+        <div className="grid grid-cols-3 gap-0 border-b border-line">
+          <div className="px-5 py-3 border-r border-line">
+            <p className="text-xs text-ink-dim uppercase tracking-wide mb-0.5">Receitas</p>
+            <p className="text-base font-bold text-emerald-500">{formatBRL(dados.summary.totalReceitas)}</p>
           </div>
-          <div className="px-5 py-3 border-r border-gray-700">
-            <p className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Despesas</p>
+          <div className="px-5 py-3 border-r border-line">
+            <p className="text-xs text-ink-dim uppercase tracking-wide mb-0.5">Despesas</p>
             <p className="text-base font-bold text-red-400">{formatBRL(dados.summary.totalDespesas)}</p>
           </div>
           <div className="px-5 py-3">
-            <p className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Resultado</p>
-            <p className={`text-base font-bold ${dados.summary.lucroLiquido >= 0 ? 'text-green-300' : 'text-red-300'}`}>
+            <p className="text-xs text-ink-dim uppercase tracking-wide mb-0.5">Resultado</p>
+            <p className={`text-base font-bold ${dados.summary.lucroLiquido >= 0 ? 'text-emerald-500' : 'text-red-400'}`}>
               {formatBRL(dados.summary.lucroLiquido)}
             </p>
           </div>
@@ -227,24 +220,24 @@ export default function PainelCustoRealizado({ safraId, fazendaId, periodo }: Pa
       )}
 
       <div className="flex">
-        <div className="flex flex-col items-center justify-center p-4 border-r border-gray-700 min-w-[200px]">
+        <div className="flex flex-col items-center justify-center p-4 border-r border-line min-w-[200px]">
           {lista.length > 0 ? (
             <DonutChart dados={lista} total={total} tipo={aba} />
           ) : (
-            <div className="w-48 h-48 rounded-full border-4 border-gray-700 flex items-center justify-center">
-              <span className="text-gray-600 text-xs text-center">Sem dados<br/>no período</span>
+            <div className="w-48 h-48 rounded-full border-4 border-line flex items-center justify-center">
+              <span className="text-ink-dim text-xs text-center">Sem dados<br/>no período</span>
             </div>
           )}
         </div>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="flex border-b border-gray-700">
+          <div className="flex border-b border-line">
             {(['despesa', 'receita'] as const).map((t) => (
               <button key={t} onClick={() => setAba(t)}
                 className={`flex-1 py-2.5 text-xs font-medium uppercase tracking-wide transition-colors border-b-2 -mb-px ${
                   aba === t
-                    ? t === 'despesa' ? 'border-red-500 text-red-400' : 'border-green-500 text-green-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-400'
+                    ? t === 'despesa' ? 'border-red-500 text-red-400' : 'border-emerald-500 text-emerald-500'
+                    : 'border-transparent text-ink-dim hover:text-ink'
                 }`}>
                 {t === 'despesa' ? 'Despesas' : 'Receitas'}
               </button>
@@ -254,8 +247,8 @@ export default function PainelCustoRealizado({ safraId, fazendaId, periodo }: Pa
           <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
             {lista.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-32 gap-2">
-                <p className="text-gray-600 text-sm">Nenhum lançamento com categoria</p>
-                <p className="text-gray-700 text-xs text-center">Vincule categorias aos lançamentos<br/>para ver o custo realizado</p>
+                <p className="text-ink-dim text-sm">Nenhum lançamento com categoria</p>
+                <p className="text-ink-dim text-xs text-center">Vincule categorias aos lançamentos<br/>para ver o custo realizado</p>
               </div>
             ) : (
               lista.map((cat, i) => (

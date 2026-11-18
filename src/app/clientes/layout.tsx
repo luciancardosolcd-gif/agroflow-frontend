@@ -1,3 +1,10 @@
+import AppShell from '@/components/layout/AppShell'
+import HeaderSearch from '@/components/layout/HeaderSearch'
+
 export default function ClientesLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
+  return (
+    <AppShell headerStart={<HeaderSearch />}>
+      {children}
+    </AppShell>
+  )
 }

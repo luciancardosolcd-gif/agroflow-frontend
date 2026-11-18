@@ -5,14 +5,14 @@ import Cookies from 'js-cookie'
 import api from '@/lib/api'
 import { BarChart2, FileText, Package, Cog, Sprout, Download, FileSpreadsheet, Eye, RefreshCw } from 'lucide-react'
 import SemPermissao from '@/components/ui/SemPermissao'
+import { formatarData } from '@/lib/dates'
 
 const SUPER_ADMINS = ['luciancardoso@agroflow.com', 'admin01@agroflow.com']
 
 const formatCurrency = (v: any) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(parseFloat(v) || 0)
 
-const formatDate = (d: string) =>
-  d ? new Date(d).toLocaleDateString('pt-BR') : '—'
+const formatDate = (d: string) => formatarData(d)
 
 type AbaType = 'financeiro' | 'estoque' | 'safras' | 'maquinarios'
 
@@ -141,10 +141,10 @@ export default function RelatoriosPage() {
   }
 
   const abas: { key: AbaType; label: string; icon: any; color: string }[] = [
-    { key: 'financeiro', label: 'Financeiro', icon: FileText, color: 'text-green-400' },
-    { key: 'estoque', label: 'Estoque', icon: Package, color: 'text-orange-400' },
-    { key: 'safras', label: 'Safras', icon: Sprout, color: 'text-emerald-400' },
-    { key: 'maquinarios', label: 'Maquinários', icon: Cog, color: 'text-red-400' },
+    { key: 'financeiro',  label: 'Financeiro',  icon: FileText, color: 'text-brand' },
+    { key: 'estoque',     label: 'Estoque',     icon: Package,  color: 'text-orange-400' },
+    { key: 'safras',      label: 'Safras',      icon: Sprout,   color: 'text-emerald-400' },
+    { key: 'maquinarios', label: 'Maquinários', icon: Cog,      color: 'text-red-400' },
   ]
 
   if (autorizado === null) return null
@@ -154,39 +154,36 @@ export default function RelatoriosPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-green-100 flex items-center gap-3">
-            <BarChart2 className="w-7 h-7 text-green-400" />
+          <h1 className="text-2xl font-bold text-ink flex items-center gap-3">
+            <BarChart2 className="w-7 h-7 text-brand" />
             Relatórios
           </h1>
-          <p className="text-green-600 mt-1">Visualize e exporte dados do sistema</p>
+          <p className="text-ink-dim mt-1">Visualize e exporte dados do sistema</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={carregarDados}
-            className="w-9 h-9 bg-[#1a251a] border border-[#243324] rounded-xl flex items-center justify-center text-green-600 hover:text-green-400">
+          <button onClick={carregarDados} className="btn-icon">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button onClick={exportarPDF}
-            className="flex items-center gap-2 px-4 py-2 bg-red-700 hover:bg-red-600 text-white rounded-xl text-sm font-medium transition-colors">
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-sm font-medium transition-colors">
             <Download className="w-4 h-4" /> PDF
           </button>
           <button onClick={exportarExcel}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-sm font-medium transition-colors">
+            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium transition-colors">
             <FileSpreadsheet className="w-4 h-4" /> Excel
           </button>
         </div>
       </div>
 
-      {/* Abas */}
       <div className="flex gap-2 flex-wrap">
         {abas.map(a => (
           <button key={a.key} onClick={() => setAba(a.key)}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all border ${
               aba === a.key
-                ? 'bg-green-900/40 border-green-700 text-green-300'
-                : 'bg-[#111811] border-[#1e2e1e] text-green-600 hover:text-green-400'
+                ? 'bg-brand-subtle border-brand-border text-ink'
+                : 'bg-surface border-line text-ink-dim hover:text-ink hover:border-line-strong'
             }`}>
             <a.icon className={`w-4 h-4 ${a.color}`} />
             {a.label}
@@ -194,78 +191,68 @@ export default function RelatoriosPage() {
         ))}
       </div>
 
-      {/* Totais financeiro */}
-{aba === 'financeiro' && dados.length > 0 && (
-  <div className="grid grid-cols-3 gap-4">
-    <div className="rounded-2xl p-4 border border-emerald-500/20 bg-emerald-500/5">
-      <p className="text-xs text-gray-400 mb-1">Total Receitas</p>
-      <p className="text-xl font-bold text-emerald-400">
-        {formatCurrency(dados.filter(d => d.tipo === 'RECEITA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0))}
-      </p>
-    </div>
-    <div className="rounded-2xl p-4 border border-red-500/20 bg-red-500/5">
-      <p className="text-xs text-gray-400 mb-1">Total Despesas</p>
-      <p className="text-xl font-bold text-red-400">
-        {formatCurrency(dados.filter(d => d.tipo === 'DESPESA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0))}
-      </p>
-    </div>
-    <div className="rounded-2xl p-4 border border-blue-500/20 bg-blue-500/5">
-      <p className="text-xs text-gray-400 mb-1">Saldo</p>
-      <p className="text-xl font-bold text-blue-400">
-        {formatCurrency(
-          dados.filter(d => d.tipo === 'RECEITA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0) -
-          dados.filter(d => d.tipo === 'DESPESA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0)
-        )}
-      </p>
-    </div>
-  </div>
-)}
-
-      {/* Tabela */}
-      <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#1e2e1e]">
-          <div className="flex items-center gap-2">
-            <Eye className="w-4 h-4 text-green-600" />
-            <span className="text-green-400 text-sm font-medium">
-              {dados.length} registro{dados.length !== 1 ? 's' : ''}
-            </span>
+      {aba === 'financeiro' && dados.length > 0 && (
+        <div className="grid grid-cols-3 gap-4">
+          <div className="card p-4">
+            <p className="text-xs text-ink-dim mb-1">Total Receitas</p>
+            <p className="text-xl font-bold text-emerald-500">
+              {formatCurrency(dados.filter(d => d.tipo === 'RECEITA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0))}
+            </p>
           </div>
+          <div className="card p-4">
+            <p className="text-xs text-ink-dim mb-1">Total Despesas</p>
+            <p className="text-xl font-bold text-red-400">
+              {formatCurrency(dados.filter(d => d.tipo === 'DESPESA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0))}
+            </p>
+          </div>
+          <div className="card p-4">
+            <p className="text-xs text-ink-dim mb-1">Saldo</p>
+            <p className="text-xl font-bold text-blue-400">
+              {formatCurrency(
+                dados.filter(d => d.tipo === 'RECEITA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0) -
+                dados.filter(d => d.tipo === 'DESPESA').reduce((s, d) => s + (parseFloat(d.valor) || 0), 0)
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="card overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-line">
+          <Eye className="w-4 h-4 text-ink-dim" />
+          <span className="text-ink-soft text-sm font-medium">
+            {dados.length} registro{dados.length !== 1 ? 's' : ''}
+          </span>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
-          </div>
+          <div className="loading-center"><div className="spinner" /></div>
         ) : dados.length === 0 ? (
-          <div className="text-center py-16 text-green-700">
-            <BarChart2 className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p>Nenhum dado encontrado</p>
+          <div className="empty-state">
+            <BarChart2 className="w-10 h-10 text-ink-dim opacity-40" />
+            <p className="empty-state-text">Nenhum dado encontrado</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-[#243324] bg-[#0d160d]">
-                  {colunas.map(c => (
-                    <th key={c} className="text-left py-3 px-4 text-green-600 font-medium">{c}</th>
-                  ))}
+                <tr>
+                  {colunas.map(c => <th key={c}>{c}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {linhas.map((linha, i) => (
-                  <tr key={i} className="border-b border-[#1a251a] hover:bg-[#1a251a]/50 transition-colors">
+                  <tr key={i}>
                     {linha.map((cel, j) => (
-                      <td key={j} className="py-3 px-4 text-green-300 text-xs">
+                      <td key={j}>
                         {aba === 'financeiro' && j === 1 ? (
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                            cel === 'RECEITA' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-                          }`}>{cel}</span>
+                          <span className={`badge ${cel === 'RECEITA' ? 'badge-green' : 'badge-red'}`}>{cel}</span>
                         ) : aba === 'financeiro' && j === 2 ? (
-                          <span className={dados[i]?.tipo === 'RECEITA' ? 'text-green-400 font-medium' : 'text-red-400 font-medium'}>
+                          <span className={dados[i]?.tipo === 'RECEITA' ? 'text-emerald-500 font-medium' : 'text-red-400 font-medium'}>
                             {cel}
                           </span>
                         ) : (
-                          cel
+                          <span className="text-ink-soft">{cel}</span>
                         )}
                       </td>
                     ))}

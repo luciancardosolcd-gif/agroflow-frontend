@@ -6,13 +6,8 @@ const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 
 interface Lancamento {
-  id: string
-  descricao: string
-  valor: number
-  tipo: string
-  data: string
-  dataVencimento?: string
-  status?: string
+  id: string; descricao: string; valor: number; tipo: string
+  data: string; dataVencimento?: string; status?: string
 }
 
 interface FinanceiroTabsProps {
@@ -23,13 +18,8 @@ interface FinanceiroTabsProps {
 type TabType = 'pagar' | 'receber'
 
 interface SubItem {
-  label: string
-  value: number
-  count: number
-  color: string
-  icon: React.ReactNode
-  bg: string
-  prefix: string
+  label: string; value: number; count: number
+  accent: string; icon: React.ReactNode; prefix: string
 }
 
 export default function FinanceiroTabs({ lancamentos = [], loading = false }: FinanceiroTabsProps) {
@@ -38,24 +28,17 @@ export default function FinanceiroTabs({ lancamentos = [], loading = false }: Fi
   const hoje = new Date()
   hoje.setHours(0, 0, 0, 0)
 
-  const sum = (arr: Lancamento[]) =>
-    arr.reduce((acc, l) => acc + Number(l.valor), 0)
-
-  const isPago = (l: Lancamento) =>
-    l.status === 'pago' || l.status === 'recebido'
-
-  const isAtrasado = (l: Lancamento) => {
+  const sum = (arr: Lancamento[]) => arr.reduce((acc, l) => acc + Number(l.valor), 0)
+  const isPago      = (l: Lancamento) => l.status === 'pago' || l.status === 'recebido'
+  const isAtrasado  = (l: Lancamento) => {
     if (isPago(l)) return false
     const ref = l.dataVencimento || l.data
-    if (!ref) return false
-    return new Date(ref) < hoje
+    return ref ? new Date(ref) < hoje : false
   }
-
-  const isFuturo = (l: Lancamento) => {
+  const isFuturo    = (l: Lancamento) => {
     if (isPago(l)) return false
     const ref = l.dataVencimento || l.data
-    if (!ref) return false
-    return new Date(ref) >= hoje
+    return ref ? new Date(ref) >= hoje : false
   }
 
   const pagar = useMemo(() => {
@@ -79,75 +62,81 @@ export default function FinanceiroTabs({ lancamentos = [], loading = false }: Fi
   }, [lancamentos])
 
   const pagarItems: SubItem[] = [
-    { label: 'Em atraso', value: pagar.emAtraso.value, count: pagar.emAtraso.count, color: 'text-red-400',     bg: 'border-red-500/20 bg-red-500/5',         icon: <AlertCircle className="w-3 h-3 text-red-400" />,     prefix: '-' },
-    { label: 'Pago',      value: pagar.pago.value,     count: pagar.pago.count,     color: 'text-emerald-400', bg: 'border-emerald-500/20 bg-emerald-500/5', icon: <CheckCircle className="w-3 h-3 text-emerald-400" />, prefix: '-' },
-    { label: 'Futuro',    value: pagar.futuro.value,   count: pagar.futuro.count,   color: 'text-blue-400',    bg: 'border-blue-500/20 bg-blue-500/5',       icon: <Calendar    className="w-3 h-3 text-blue-400" />,    prefix: '-' },
-    { label: 'Total',     value: pagar.total.value,    count: pagar.total.count,    color: 'text-gray-300',    bg: 'border-white/10 bg-white/5',             icon: <TrendingDown className="w-3 h-3 text-gray-400" />,   prefix: '-' },
+    { label: 'Em atraso', value: pagar.emAtraso.value, count: pagar.emAtraso.count, accent: 'var(--status-red)',    icon: <AlertCircle  size={12} />, prefix: '-' },
+    { label: 'Pago',      value: pagar.pago.value,     count: pagar.pago.count,     accent: 'var(--status-green)',  icon: <CheckCircle  size={12} />, prefix: '-' },
+    { label: 'Futuro',    value: pagar.futuro.value,   count: pagar.futuro.count,   accent: 'var(--status-blue)',   icon: <Calendar     size={12} />, prefix: '-' },
+    { label: 'Total',     value: pagar.total.value,    count: pagar.total.count,    accent: 'var(--ink-soft)',      icon: <TrendingDown size={12} />, prefix: '-' },
   ]
 
   const receberItems: SubItem[] = [
-    { label: 'Em atraso', value: receber.emAtraso.value, count: receber.emAtraso.count, color: 'text-red-400',     bg: 'border-red-500/20 bg-red-500/5',         icon: <AlertCircle className="w-3 h-3 text-red-400" />,     prefix: '+' },
-    { label: 'Recebido',  value: receber.recebido.value, count: receber.recebido.count, color: 'text-emerald-400', bg: 'border-emerald-500/20 bg-emerald-500/5', icon: <CheckCircle className="w-3 h-3 text-emerald-400" />, prefix: '+' },
-    { label: 'Futuro',    value: receber.futuro.value,   count: receber.futuro.count,   color: 'text-blue-400',    bg: 'border-blue-500/20 bg-blue-500/5',       icon: <Calendar    className="w-3 h-3 text-blue-400" />,    prefix: '+' },
-    { label: 'Total',     value: receber.total.value,    count: receber.total.count,    color: 'text-gray-300',    bg: 'border-white/10 bg-white/5',             icon: <TrendingUp  className="w-3 h-3 text-gray-400" />,    prefix: '+' },
+    { label: 'Em atraso', value: receber.emAtraso.value, count: receber.emAtraso.count, accent: 'var(--status-red)',   icon: <AlertCircle size={12} />, prefix: '+' },
+    { label: 'Recebido',  value: receber.recebido.value, count: receber.recebido.count, accent: 'var(--status-green)', icon: <CheckCircle size={12} />, prefix: '+' },
+    { label: 'Futuro',    value: receber.futuro.value,   count: receber.futuro.count,   accent: 'var(--status-blue)',  icon: <Calendar    size={12} />, prefix: '+' },
+    { label: 'Total',     value: receber.total.value,    count: receber.total.count,    accent: 'var(--ink-soft)',     icon: <TrendingUp  size={12} />, prefix: '+' },
   ]
 
   const items = tab === 'pagar' ? pagarItems : receberItems
 
   return (
-    <div className="w-full">
-
-      {/* ── Tabs ── */}
-      <div className="flex items-center border-b border-white/8 mb-3">
+    <div>
+      {/* Tabs */}
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', marginBottom: 12, marginTop: 12 }}>
         {([
           { key: 'pagar'   as TabType, label: 'Contas a Pagar',   Icon: TrendingDown },
-          { key: 'receber' as TabType, label: 'Contas a Receber', Icon: TrendingUp },
+          { key: 'receber' as TabType, label: 'Contas a Receber', Icon: TrendingUp   },
         ] as const).map(({ key, label, Icon }) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`
-              relative flex items-center gap-1.5 px-4 py-2
-              text-xs font-semibold transition-all duration-200 select-none
-              ${tab === key ? 'text-white' : 'text-gray-500 hover:text-gray-300'}
-            `}
+            style={{
+              position: 'relative',
+              display: 'flex', alignItems: 'center', gap: 6,
+              padding: '8px 12px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: 12,
+              fontWeight: 500,
+              color: tab === key ? 'var(--ink)' : 'var(--ink-dim)',
+              transition: 'color 150ms',
+            }}
           >
-            <Icon className="w-3.5 h-3.5" />
+            <Icon size={13} />
             {label}
-            <span className={`
-              absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-green-500
-              transition-all duration-300
-              ${tab === key ? 'opacity-100' : 'opacity-0'}
-            `}/>
+            {tab === key && (
+              <span style={{
+                position: 'absolute', bottom: -1, left: 0, right: 0,
+                height: 2, borderRadius: 2,
+                backgroundColor: 'var(--brand)',
+              }} />
+            )}
           </button>
         ))}
       </div>
 
-      {/* ── Cards compactos ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className={`rounded-xl border px-3 py-2.5 flex flex-col gap-1 transition-transform duration-200 hover:scale-[1.015] ${item.bg}`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-gray-400 font-medium uppercase tracking-wide">
-                {item.label}
-              </span>
-              {item.icon}
+      {/* Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 8 }}>
+        {items.map(item => (
+          <div key={item.label} style={{
+            padding: '10px 12px',
+            backgroundColor: 'var(--fill)',
+            border: '1px solid var(--line)',
+            borderRadius: 8,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <span style={{ fontSize: 10, color: 'var(--ink-dim)', fontWeight: 500 }}>{item.label}</span>
+              <span style={{ color: item.accent }}>{item.icon}</span>
             </div>
-            <div>
-              {loading ? (
-                <div className="h-4 w-20 bg-white/10 rounded animate-pulse" />
-              ) : (
-                <p className={`text-sm font-bold leading-tight ${item.color}`}>
-                  {item.prefix}{formatCurrency(item.value)}
-                </p>
-              )}
-              <p className="text-[10px] text-gray-500 mt-0.5">
-                {item.count} {item.count === 1 ? 'lanç.' : 'lanç.'}
+            {loading ? (
+              <div style={{ height: 16, width: 80, backgroundColor: 'var(--line)', borderRadius: 4 }} />
+            ) : (
+              <p style={{ fontSize: 13, fontWeight: 700, color: item.accent, lineHeight: 1.2 }}>
+                {item.prefix}{formatCurrency(item.value)}
               </p>
-            </div>
+            )}
+            <p style={{ fontSize: 10, color: 'var(--ink-dim)', marginTop: 2 }}>
+              {item.count} lançamento{item.count !== 1 ? 's' : ''}
+            </p>
           </div>
         ))}
       </div>

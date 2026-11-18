@@ -6,18 +6,18 @@ import api from '@/lib/api'
 import CategoriaSeletor from '@/components/CategoriaSeletor'
 import Cookies from 'js-cookie'
 import { usePropriedade } from '@/contexts/PropriedadeContext'
+import { hojeLocal } from '@/lib/dates'
 
 interface LancamentoPageProps {
   id?: string
 }
 
 const STATUS_OPTIONS = [
-  { value: 'pago',      label: 'Pago',      icon: CheckCircle, color: 'text-green-400 bg-green-400/10 border-green-400/30' },
-  { value: 'pendente',  label: 'Pendente',  icon: Clock,       color: 'text-yellow-400 bg-yellow-400/10 border-yellow-400/30' },
-  { value: 'Em Aberto', label: 'Em Aberto', icon: AlertCircle, color: 'text-blue-400 bg-blue-400/10 border-blue-400/30' },
+  { value: 'pago',      label: 'Pago',      icon: CheckCircle, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30' },
+  { value: 'pendente',  label: 'Pendente',  icon: Clock,       color: 'text-amber-600  dark:text-amber-400  bg-amber-500/10  border-amber-500/30'  },
+  { value: 'Em Aberto', label: 'Em Aberto', icon: AlertCircle, color: 'text-blue-600   dark:text-blue-400   bg-blue-500/10   border-blue-500/30'   },
 ]
 
-// ── Componente interno que usa useSearchParams ──
 function LancamentoPageInner({ id }: LancamentoPageProps) {
   const router       = useRouter()
   const searchParams = useSearchParams()
@@ -45,7 +45,7 @@ function LancamentoPageInner({ id }: LancamentoPageProps) {
     descricao:             '',
     valor:                 '',
     tipo:                  'DESPESA' as 'RECEITA' | 'DESPESA',
-    data:                  new Date().toISOString().split('T')[0],
+    data:                  hojeLocal(),
     dataVencimento:        '',
     status:                'pendente',
     observacao:            '',
@@ -115,34 +115,31 @@ function LancamentoPageInner({ id }: LancamentoPageProps) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+      <div className="loading-center">
+        <div className="spinner" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0f0a]">
-      <div className="sticky top-0 z-10 bg-[#0d120d]/95 backdrop-blur border-b border-[#1e2e1e] px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push('/financeiro')}
-            className="flex items-center gap-2 text-green-600 hover:text-green-400 transition-colors text-sm"
-          >
+    <div className="space-y-6">
+
+      {/* Page header */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button onClick={() => router.push('/financeiro')} className="btn-icon">
             <ArrowLeft className="w-4 h-4" />
-            Voltar
           </button>
-          <div className="h-5 w-px bg-[#1e2e1e]" />
-          <h1 className="text-white font-semibold text-lg">
+          <h1 className="text-xl font-semibold text-ink">
             {isEdit ? 'Editar Lançamento' : 'Novo Lançamento'}
           </h1>
           {propriedadeNome && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-green-900/30 border border-green-800/40 text-xs text-green-400">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-subtle border border-brand-border text-xs text-brand">
               <MapPin className="w-3 h-3" />
               {propriedadeNome}
               {safraNome && (
                 <>
-                  <span className="text-green-700">·</span>
+                  <span className="opacity-40">·</span>
                   <Sprout className="w-3 h-3" />
                   {safraNome}
                 </>
@@ -150,19 +147,11 @@ function LancamentoPageInner({ id }: LancamentoPageProps) {
             </div>
           )}
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => router.push('/financeiro')}
-            className="px-4 py-2 text-sm text-green-600 hover:text-green-400 transition-colors"
-          >
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button onClick={() => router.push('/financeiro')} className="btn-secondary">
             Cancelar
           </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 bg-green-600 hover:bg-green-500 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-          >
+          <button onClick={handleSave} disabled={saving} className="btn-primary">
             {saving
               ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               : <Save className="w-4 h-4" />
@@ -172,229 +161,211 @@ function LancamentoPageInner({ id }: LancamentoPageProps) {
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-6 py-8 space-y-6">
+      {error && <div className="alert-error">{error}</div>}
 
-        {error && (
-          <div className="bg-red-900/30 border border-red-800 text-red-400 rounded-xl px-4 py-3 text-sm">
-            {error}
+      {/* Vínculo da propriedade */}
+      <div className="card p-6 space-y-4">
+        <p className="text-xs text-ink-dim uppercase tracking-widest font-medium">Vínculo da propriedade</p>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="label">
+              <MapPin className="w-3.5 h-3.5 inline mr-1.5" />
+              Propriedade
+            </label>
+            <select
+              value={fazendaId}
+              onChange={e => { setFazendaId(e.target.value); setSafraId('') }}
+              className="input"
+            >
+              <option value="">Sem vínculo</option>
+              {propriedades.map(p => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
+              ))}
+            </select>
           </div>
-        )}
+          <div>
+            <label className="label">
+              <Sprout className="w-3.5 h-3.5 inline mr-1.5" />
+              Safra
+            </label>
+            <select
+              value={safraId}
+              onChange={e => setSafraId(e.target.value)}
+              disabled={!fazendaId}
+              className="input disabled:opacity-40"
+            >
+              <option value="">Sem vínculo</option>
+              {safrasFiltradas.map(s => (
+                <option key={s.id} value={s.id}>{s.nome}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
 
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6 space-y-4">
-          <p className="text-xs text-green-700 uppercase tracking-widest">Vínculo da propriedade</p>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-green-400 text-sm font-medium block mb-2">
-                <MapPin className="w-3.5 h-3.5 inline mr-1.5" />
-                Propriedade
-              </label>
-              <select
-                value={fazendaId}
-                onChange={e => { setFazendaId(e.target.value); setSafraId('') }}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-3 text-green-200 text-sm outline-none focus:border-green-600 transition-colors"
-              >
-                <option value="">Sem vínculo</option>
-                {propriedades.map(p => (
-                  <option key={p.id} value={p.id}>{p.nome}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-green-400 text-sm font-medium block mb-2">
-                <Sprout className="w-3.5 h-3.5 inline mr-1.5" />
-                Safra
-              </label>
-              <select
-                value={safraId}
-                onChange={e => setSafraId(e.target.value)}
-                disabled={!fazendaId}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-3 text-green-200 text-sm outline-none focus:border-green-600 transition-colors disabled:opacity-40"
-              >
-                <option value="">Sem vínculo</option>
-                {safrasFiltradas.map(s => (
-                  <option key={s.id} value={s.id}>{s.nome}</option>
-                ))}
-              </select>
-            </div>
+      {/* Tipo de operação */}
+      <div className="card p-6">
+        <p className="text-xs text-ink-dim uppercase tracking-widest font-medium mb-4">Tipo de operação financeira</p>
+        <div className="grid grid-cols-2 gap-3">
+          {(['RECEITA', 'DESPESA'] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => set('tipo', t)}
+              className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all ${
+                form.tipo === t
+                  ? t === 'RECEITA'
+                    ? 'border-brand bg-brand-subtle text-brand'
+                    : 'border-red-500 bg-red-500/10 text-red-500'
+                  : 'border-line text-ink-dim hover:border-line-strong'
+              }`}
+            >
+              {t === 'RECEITA'
+                ? <TrendingUp  className="w-5 h-5" />
+                : <TrendingDown className="w-5 h-5" />
+              }
+              <span className="font-medium">{t === 'RECEITA' ? 'Receita' : 'Despesa'}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Informações gerais */}
+      <div className="card p-6 space-y-5">
+        <p className="text-xs text-ink-dim uppercase tracking-widest font-medium">Informações gerais</p>
+
+        <div>
+          <label className="label">
+            <FileText className="w-3.5 h-3.5 inline mr-1.5" />
+            Descrição <span className="text-red-500 ml-0.5">*</span>
+          </label>
+          <input
+            type="text"
+            value={form.descricao}
+            onChange={e => set('descricao', e.target.value)}
+            placeholder="Ex: Compra de insumos agrícolas"
+            className="input"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="label">
+              <Calendar className="w-3.5 h-3.5 inline mr-1.5" />
+              Data do lançamento <span className="text-red-500 ml-0.5">*</span>
+            </label>
+            <input type="date" value={form.data} onChange={e => set('data', e.target.value)} className="input" />
+          </div>
+          <div>
+            <label className="label">
+              <Calendar className="w-3.5 h-3.5 inline mr-1.5" />
+              Data de vencimento
+            </label>
+            <input type="date" value={form.dataVencimento} onChange={e => set('dataVencimento', e.target.value)} className="input" />
           </div>
         </div>
 
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6">
-          <p className="text-xs text-green-700 uppercase tracking-widest mb-4">Tipo de operação financeira</p>
-          <div className="grid grid-cols-2 gap-3">
-            {(['RECEITA', 'DESPESA'] as const).map(t => (
+        <div>
+          <label className="label">Observação</label>
+          <textarea
+            value={form.observacao}
+            onChange={e => set('observacao', e.target.value)}
+            placeholder="Observações adicionais..."
+            rows={2}
+            className="input resize-none"
+          />
+        </div>
+      </div>
+
+      {/* Valores */}
+      <div className="card p-6 space-y-5">
+        <p className="text-xs text-ink-dim uppercase tracking-widest font-medium">Valores</p>
+
+        <div>
+          <label className="label">
+            <DollarSign className="w-3.5 h-3.5 inline mr-1.5" />
+            Valor (R$) <span className="text-red-500 ml-0.5">*</span>
+          </label>
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-dim text-sm font-medium pointer-events-none">R$</span>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={form.valor}
+              onChange={e => set('valor', e.target.value)}
+              placeholder="0,00"
+              className="input pl-10"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="label mb-3">Status de pagamento</label>
+          <div className="grid grid-cols-3 gap-3">
+            {STATUS_OPTIONS.map(s => (
               <button
-                key={t}
-                onClick={() => set('tipo', t)}
-                className={`flex items-center gap-3 p-4 rounded-xl border-2 transition-all ${
-                  form.tipo === t
-                    ? t === 'RECEITA'
-                      ? 'border-green-500 bg-green-500/10 text-green-400'
-                      : 'border-red-500 bg-red-500/10 text-red-400'
-                    : 'border-[#243324] text-green-700 hover:border-green-700'
+                key={s.value}
+                onClick={() => set('status', s.value)}
+                className={`flex items-center gap-2 p-3 rounded-xl border transition-all text-sm font-medium ${
+                  form.status === s.value ? s.color : 'border-line text-ink-dim hover:border-line-strong'
                 }`}
               >
-                {t === 'RECEITA'
-                  ? <TrendingUp  className="w-5 h-5" />
-                  : <TrendingDown className="w-5 h-5" />
-                }
-                <span className="font-medium">{t === 'RECEITA' ? 'Receita' : 'Despesa'}</span>
+                <s.icon className="w-4 h-4" />
+                {s.label}
               </button>
             ))}
           </div>
         </div>
+      </div>
 
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6 space-y-5">
-          <p className="text-xs text-green-700 uppercase tracking-widest">Informações gerais</p>
-
-          <div>
-            <label className="text-green-400 text-sm font-medium block mb-2">
-              <FileText className="w-3.5 h-3.5 inline mr-1.5" />
-              Descrição <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={form.descricao}
-              onChange={e => set('descricao', e.target.value)}
-              placeholder="Ex: Compra de insumos agrícolas"
-              className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-3 text-green-200 placeholder-green-800 text-sm outline-none focus:border-green-600 transition-colors"
+      {/* Classificação */}
+      <div className="card p-6 space-y-4">
+        <p className="text-xs text-ink-dim uppercase tracking-widest font-medium">Classificação</p>
+        <div>
+          <label className="label">
+            <Tag className="w-3.5 h-3.5 inline mr-1.5" />
+            Categoria financeira
+          </label>
+          {token && (
+            <CategoriaSeletor
+              token={token}
+              value={form.financial_category_id}
+              onChange={(id) => set('financial_category_id', id)}
+              tipoFiltro={form.tipo === 'RECEITA' ? 'receita' : 'despesa'}
+              placeholder="Selecione a categoria financeira"
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-green-400 text-sm font-medium block mb-2">
-                <Calendar className="w-3.5 h-3.5 inline mr-1.5" />
-                Data do lançamento <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={form.data}
-                onChange={e => set('data', e.target.value)}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-3 text-green-200 text-sm outline-none focus:border-green-600 transition-colors"
-              />
-            </div>
-            <div>
-              <label className="text-green-400 text-sm font-medium block mb-2">
-                <Calendar className="w-3.5 h-3.5 inline mr-1.5" />
-                Data de vencimento
-              </label>
-              <input
-                type="date"
-                value={form.dataVencimento}
-                onChange={e => set('dataVencimento', e.target.value)}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-3 text-green-200 text-sm outline-none focus:border-green-600 transition-colors"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-green-400 text-sm font-medium block mb-2">Observação</label>
-            <textarea
-              value={form.observacao}
-              onChange={e => set('observacao', e.target.value)}
-              placeholder="Observações adicionais..."
-              rows={2}
-              className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-3 text-green-200 placeholder-green-800 text-sm outline-none focus:border-green-600 transition-colors resize-none"
-            />
-          </div>
+          )}
+          {form.financial_category_id && (
+            <p className="text-xs text-ink-dim mt-2">
+              ✓ Categoria vinculada — aparecerá no Painel de Custo Realizado
+            </p>
+          )}
         </div>
+      </div>
 
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6 space-y-5">
-          <p className="text-xs text-green-700 uppercase tracking-widest">Valores</p>
-
-          <div>
-            <label className="text-green-400 text-sm font-medium block mb-2">
-              <DollarSign className="w-3.5 h-3.5 inline mr-1.5" />
-              Valor (R$) <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-green-600 text-sm font-medium">R$</span>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.valor}
-                onChange={e => set('valor', e.target.value)}
-                placeholder="0,00"
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl pl-10 pr-4 py-3 text-green-200 placeholder-green-800 text-sm outline-none focus:border-green-600 transition-colors"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-green-400 text-sm font-medium block mb-3">Status de pagamento</label>
-            <div className="grid grid-cols-3 gap-3">
-              {STATUS_OPTIONS.map(s => (
-                <button
-                  key={s.value}
-                  onClick={() => set('status', s.value)}
-                  className={`flex items-center gap-2 p-3 rounded-xl border transition-all text-sm font-medium ${
-                    form.status === s.value ? s.color : 'border-[#243324] text-green-700 hover:border-green-700'
-                  }`}
-                >
-                  <s.icon className="w-4 h-4" />
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6 space-y-4">
-          <p className="text-xs text-green-700 uppercase tracking-widest">Classificação</p>
-          <div>
-            <label className="text-green-400 text-sm font-medium block mb-2">
-              <Tag className="w-3.5 h-3.5 inline mr-1.5" />
-              Categoria financeira
-            </label>
-            {token && (
-              <CategoriaSeletor
-                token={token}
-                value={form.financial_category_id}
-                onChange={(id) => set('financial_category_id', id)}
-                tipoFiltro={form.tipo === 'RECEITA' ? 'receita' : 'despesa'}
-                placeholder="Selecione a categoria financeira"
-              />
-            )}
-            {form.financial_category_id && (
-              <p className="text-xs text-green-700 mt-2">
-                ✓ Categoria vinculada — aparecerá no Painel de Custo Realizado
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="flex gap-3 pt-2 pb-8">
-          <button
-            onClick={() => router.push('/financeiro')}
-            className="flex-1 py-3 border border-[#243324] text-green-600 hover:text-green-400 rounded-xl text-sm font-medium transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex-1 py-3 bg-green-600 hover:bg-green-500 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {saving
-              ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              : <Save className="w-4 h-4" />
-            }
-            {isEdit ? 'Salvar alterações' : 'Criar lançamento'}
-          </button>
-        </div>
+      {/* Footer buttons */}
+      <div className="flex gap-3 pb-8">
+        <button onClick={() => router.push('/financeiro')} className="btn-secondary flex-1 justify-center">
+          Cancelar
+        </button>
+        <button onClick={handleSave} disabled={saving}
+          className="btn-primary flex-1 justify-center">
+          {saving
+            ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            : <Save className="w-4 h-4" />
+          }
+          {isEdit ? 'Salvar alterações' : 'Criar lançamento'}
+        </button>
       </div>
     </div>
   )
 }
 
-// ── Export com Suspense obrigatório pelo Next.js ──
 export default function LancamentoPage({ id }: LancamentoPageProps) {
   return (
     <Suspense fallback={
-      <div className="flex items-center justify-center h-screen bg-[#0a0f0a]">
-        <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+      <div className="loading-center">
+        <div className="spinner" />
       </div>
     }>
       <LancamentoPageInner id={id} />

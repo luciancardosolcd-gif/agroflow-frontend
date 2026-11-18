@@ -3,19 +3,19 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import api from '@/lib/api'
 import Cookies from 'js-cookie'
-import { Plus, Trash2, Edit, Search, RefreshCw, X, Package, AlertTriangle, CheckCircle, XCircle, Clock } from 'lucide-react'
+import { Plus, Trash2, Edit, Search, RefreshCw, X, AlertTriangle, XCircle, Clock } from 'lucide-react'
+import { formatarData, diasAteVencer } from '@/lib/dates'
+import { mensagemErro } from '@/lib/erros'
 
 function getVencimentoStatus(vencimento: string) {
-  if (!vencimento) return { label: 'Sem data', color: 'text-gray-400', bg: 'bg-gray-900/30 border-gray-700', icon: null }
-  const hoje = new Date()
-  const venc = new Date(vencimento)
-  const dias = Math.floor((venc.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24))
-  if (dias < 0) return { label: 'Vencido', color: 'text-red-400', bg: 'bg-red-900/40 border-red-700', icon: 'vencido' }
-  if (dias <= 30) return { label: `Vence em ${dias}d`, color: 'text-red-300', bg: 'bg-red-900/30 border-red-800', icon: 'critico' }
-  if (dias <= 90) return { label: `Vence em ${dias}d`, color: 'text-yellow-400', bg: 'bg-yellow-900/30 border-yellow-800', icon: 'atencao' }
-  if (dias <= 180) return { label: `Vence em ${dias}d`, color: 'text-orange-400', bg: 'bg-orange-900/30 border-orange-800', icon: 'moderado' }
-  if (dias <= 365) return { label: `Vence em ${dias}d`, color: 'text-blue-400', bg: 'bg-blue-900/30 border-blue-800', icon: 'ok' }
-  return { label: 'Mais de 1 ano', color: 'text-green-400', bg: 'bg-green-900/30 border-green-800', icon: 'bom' }
+  const dias = diasAteVencer(vencimento)
+  if (dias == null) return { label: 'Sem data',          cls: 'badge-neutral', icon: null }
+  if (dias < 0)     return { label: 'Vencido',           cls: 'badge-red',     icon: 'vencido' }
+  if (dias <= 30)   return { label: `${dias}d`,          cls: 'badge-red',     icon: 'critico' }
+  if (dias <= 90)   return { label: `${dias}d`,          cls: 'badge-amber',   icon: 'atencao' }
+  if (dias <= 180)  return { label: `${dias}d`,          cls: 'badge-amber',   icon: 'moderado' }
+  if (dias <= 365)  return { label: `${dias}d`,          cls: 'badge-blue',    icon: 'ok' }
+  return               { label: 'Mais de 1 ano',         cls: 'badge-green',   icon: 'bom' }
 }
 
 export default function EstoquePage() {
@@ -48,7 +48,7 @@ export default function EstoquePage() {
     }
   }, [])
 
-  const canEdit = ['admin', 'gestor'].includes(perfil)
+  const canEdit   = ['admin', 'gestor'].includes(perfil)
   const canDelete = perfil === 'admin'
 
   const load = async () => {
@@ -77,7 +77,7 @@ export default function EstoquePage() {
       lote: item.lote || '',
       vencimento: item.vencimento ? item.vencimento.split('T')[0] : '',
       valorUnitario: item.valorUnitario || '', categoria: item.categoria || '',
-      status: item.status
+      status: item.status,
     })
     setError('')
     setShowModal(true)
@@ -92,11 +92,8 @@ export default function EstoquePage() {
       Object.entries(form).forEach(([key, value]) => {
         if (allowed.includes(key) && value !== '' && value !== undefined) payload[key] = value
       })
-      if (editing) {
-        await api.put(`/estoque/${editing.id}`, payload)
-      } else {
-        await api.post('/estoque', payload)
-      }
+      if (editing) await api.put(`/estoque/${editing.id}`, payload)
+      else         await api.post('/estoque', payload)
       setShowModal(false)
       load()
     } catch (e: unknown) {
@@ -107,7 +104,7 @@ export default function EstoquePage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Confirmar exclusão?')) return
-    try { await api.delete(`/estoque/${id}`); load() } catch {}
+    try { await api.delete(`/estoque/${id}`); load() } catch (e) { alert(mensagemErro(e)) }
   }
 
   const filtered = items.filter(item => {
@@ -125,67 +122,96 @@ export default function EstoquePage() {
 
   const vencidos = items.filter(i => getVencimentoStatus(i.vencimento).icon === 'vencido').length
   const criticos = items.filter(i => getVencimentoStatus(i.vencimento).icon === 'critico').length
-  const atencao = items.filter(i => getVencimentoStatus(i.vencimento).icon === 'atencao').length
+  const atencao  = items.filter(i => getVencimentoStatus(i.vencimento).icon === 'atencao').length
 
   if (autorizado === null || !autorizado) return null
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      {/* Page header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div>
-          <h1 className="font-display text-3xl text-green-100 flex items-center gap-3">
-            <Package className="w-8 h-8 text-orange-400" />
+          <h1 style={{ fontSize: 20, fontWeight: 600, color: 'var(--ink)', marginBottom: 2 }}>
             Estoque de Defensivos
           </h1>
-          <p className="text-green-600 mt-1">{items.length} produtos cadastrados</p>
+          <p style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{items.length} produto{items.length !== 1 ? 's' : ''} cadastrado{items.length !== 1 ? 's' : ''}</p>
         </div>
-        <div className="flex gap-3">
-          <button onClick={load} className="btn-secondary"><RefreshCw className="w-4 h-4" /></button>
-          <button onClick={openCreate} className="btn-primary"><Plus className="w-4 h-4" />Novo Produto</button>
+        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+          <button onClick={load} className="btn-icon" title="Atualizar"><RefreshCw size={14} /></button>
+          {canEdit && (
+            <button onClick={openCreate} className="btn-primary">
+              <Plus size={14} /> Novo Produto
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Alert cards */}
       {(vencidos > 0 || criticos > 0 || atencao > 0) && (
-        <div className="grid grid-cols-3 gap-4">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
           {vencidos > 0 && (
-            <div className="card border-red-800/50 bg-red-900/20 flex items-center gap-3 cursor-pointer" onClick={() => setFiltroVenc('vencido')}>
-              <XCircle className="w-8 h-8 text-red-400 flex-shrink-0" />
+            <div
+              className="card"
+              style={{
+                padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+                borderColor: 'var(--status-red)', cursor: 'pointer',
+                backgroundColor: 'var(--status-red-bg)',
+              }}
+              onClick={() => setFiltroVenc('vencido')}
+            >
+              <XCircle size={22} style={{ color: 'var(--status-red)', flexShrink: 0 }} />
               <div>
-                <div className="font-display text-2xl text-red-400">{vencidos}</div>
-                <div className="text-red-600 text-sm">Produto{vencidos !== 1 ? 's' : ''} vencido{vencidos !== 1 ? 's' : ''}</div>
+                <div className="stat-value" style={{ color: 'var(--status-red)' }}>{vencidos}</div>
+                <div className="stat-label">Produto{vencidos !== 1 ? 's' : ''} vencido{vencidos !== 1 ? 's' : ''}</div>
               </div>
             </div>
           )}
           {criticos > 0 && (
-            <div className="card border-red-800/50 bg-red-900/10 flex items-center gap-3 cursor-pointer" onClick={() => setFiltroVenc('critico')}>
-              <AlertTriangle className="w-8 h-8 text-red-300 flex-shrink-0" />
+            <div
+              className="card"
+              style={{
+                padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+                borderColor: 'var(--status-red)', cursor: 'pointer',
+                backgroundColor: 'var(--status-red-bg)',
+              }}
+              onClick={() => setFiltroVenc('critico')}
+            >
+              <AlertTriangle size={22} style={{ color: 'var(--status-red)', flexShrink: 0 }} />
               <div>
-                <div className="font-display text-2xl text-red-300">{criticos}</div>
-                <div className="text-red-600 text-sm">Vence em até 30 dias</div>
+                <div className="stat-value" style={{ color: 'var(--status-red)' }}>{criticos}</div>
+                <div className="stat-label">Vence em até 30 dias</div>
               </div>
             </div>
           )}
           {atencao > 0 && (
-            <div className="card border-yellow-800/50 bg-yellow-900/10 flex items-center gap-3 cursor-pointer" onClick={() => setFiltroVenc('atencao')}>
-              <Clock className="w-8 h-8 text-yellow-400 flex-shrink-0" />
+            <div
+              className="card"
+              style={{
+                padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12,
+                borderColor: 'var(--status-amber)', cursor: 'pointer',
+                backgroundColor: 'var(--status-amber-bg)',
+              }}
+              onClick={() => setFiltroVenc('atencao')}
+            >
+              <Clock size={22} style={{ color: 'var(--status-amber)', flexShrink: 0 }} />
               <div>
-                <div className="font-display text-2xl text-yellow-400">{atencao}</div>
-                <div className="text-yellow-600 text-sm">Vence em até 90 dias</div>
+                <div className="stat-value" style={{ color: 'var(--status-amber)' }}>{atencao}</div>
+                <div className="stat-label">Vence em até 90 dias</div>
               </div>
             </div>
           )}
         </div>
       )}
 
-      <div className="card">
-        <div className="flex gap-3 mb-6">
-          <div className="flex items-center gap-3 bg-[#1a251a] rounded-lg px-4 py-2.5 border border-[#243324] flex-1">
-            <Search className="w-4 h-4 text-green-600" />
-            <input value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Buscar por nome ou lote..."
-              className="bg-transparent text-sm text-green-300 placeholder-green-700 outline-none flex-1" />
+      {/* Table card */}
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--line)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="search-bar" style={{ flex: 1, maxWidth: 320 }}>
+            <Search size={13} style={{ color: 'var(--ink-dim)', flexShrink: 0 }} />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome ou lote..." />
           </div>
-          <select value={filtroVenc} onChange={e => setFiltroVenc(e.target.value)} className="input w-48">
+          <select value={filtroVenc} onChange={e => setFiltroVenc(e.target.value)} className="input" style={{ width: 160, flex: 'none' }}>
             <option value="todos">Todos</option>
             <option value="vencido">Vencidos</option>
             <option value="critico">Crítico (30d)</option>
@@ -195,58 +221,45 @@ export default function EstoquePage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
-          </div>
+          <div className="loading-center"><div className="spinner" /></div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-green-700">
-            <div className="text-4xl mb-3">📦</div>
-            <div>Nenhum produto encontrado</div>
-          </div>
+          <div className="empty-state"><div className="empty-state-text">Nenhum produto encontrado</div></div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-[#243324]">
-                  <th className="text-left py-3 px-3 text-green-600 font-medium">Produto</th>
-                  <th className="text-left py-3 px-3 text-green-600 font-medium">Qtd</th>
-                  <th className="text-left py-3 px-3 text-green-600 font-medium">Un</th>
-                  <th className="text-left py-3 px-3 text-green-600 font-medium">Lote</th>
-                  <th className="text-left py-3 px-3 text-green-600 font-medium">Vencimento</th>
-                  <th className="text-left py-3 px-3 text-green-600 font-medium">Status</th>
-                  {(canEdit || canDelete) && <th className="text-right py-3 px-3 text-green-600 font-medium">Ações</th>}
+                <tr>
+                  <th>Produto</th>
+                  <th>Qtd</th>
+                  <th>Un</th>
+                  <th>Lote</th>
+                  <th>Vencimento</th>
+                  <th>Status</th>
+                  {(canEdit || canDelete) && <th style={{ textAlign: 'right' }}>Ações</th>}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((item) => {
+                {filtered.map(item => {
                   const venc = getVencimentoStatus(item.vencimento)
                   return (
-                    <tr key={item.id} className="border-b border-[#1a251a] hover:bg-[#1a251a]/50 transition-colors">
-                      <td className="py-3 px-3 text-green-200 font-medium">{item.nome}</td>
-                      <td className="py-3 px-3 text-green-300">{item.quantidade}</td>
-                      <td className="py-3 px-3 text-green-500">{item.unidade}</td>
-                      <td className="py-3 px-3 text-green-500 text-xs">{item.lote || '-'}</td>
-                      <td className="py-3 px-3 text-green-400 text-xs">
-                        {item.vencimento ? new Date(item.vencimento).toLocaleDateString('pt-BR') : '-'}
-                      </td>
-                      <td className="py-3 px-3">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${venc.bg} ${venc.color}`}>
-                          {venc.label}
-                        </span>
-                      </td>
+                    <tr key={item.id} style={{ cursor: canEdit ? 'pointer' : 'default' }} onClick={() => canEdit && openEdit(item)}>
+                      <td style={{ fontWeight: 500 }}>{item.nome}</td>
+                      <td>{item.quantidade}</td>
+                      <td style={{ color: 'var(--ink-dim)' }}>{item.unidade}</td>
+                      <td style={{ color: 'var(--ink-dim)', fontSize: 12 }}>{item.lote || '-'}</td>
+                      <td style={{ fontSize: 12 }}>{item.vencimento ? formatarData(item.vencimento) : '-'}</td>
+                      <td><span className={venc.cls}>{venc.label}</span></td>
                       {(canEdit || canDelete) && (
-                        <td className="py-3 px-3">
-                          <div className="flex items-center justify-end gap-2">
+                        <td onClick={e => e.stopPropagation()}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                             {canEdit && (
-                              <button onClick={() => openEdit(item)}
-                                className="w-8 h-8 bg-[#1a251a] hover:bg-green-900/40 rounded-lg flex items-center justify-center text-green-600 hover:text-green-400 transition-colors border border-[#243324]">
-                                <Edit className="w-3.5 h-3.5" />
+                              <button onClick={() => openEdit(item)} className="btn-icon" title="Editar">
+                                <Edit size={13} />
                               </button>
                             )}
                             {canDelete && (
-                              <button onClick={() => handleDelete(item.id)}
-                                className="w-8 h-8 bg-[#1a251a] hover:bg-red-900/40 rounded-lg flex items-center justify-center text-green-600 hover:text-red-400 transition-colors border border-[#243324]">
-                                <Trash2 className="w-3.5 h-3.5" />
+                              <button onClick={() => handleDelete(item.id)} className="btn-icon btn-icon-danger" title="Excluir">
+                                <Trash2 size={13} />
                               </button>
                             )}
                           </div>
@@ -261,28 +274,27 @@ export default function EstoquePage() {
         )}
       </div>
 
+      {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-[#111811] border border-[#243324] rounded-2xl w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b border-[#243324]">
-              <h2 className="font-display text-xl text-green-100">{editing ? 'Editar Produto' : 'Novo Produto'}</h2>
-              <button onClick={() => setShowModal(false)} className="text-green-600 hover:text-green-400">
-                <X className="w-5 h-5" />
-              </button>
+        <div className="modal-backdrop">
+          <div className="modal-panel">
+            <div className="modal-header">
+              <h2 className="modal-title">{editing ? 'Editar Produto' : 'Novo Produto'}</h2>
+              <button onClick={() => setShowModal(false)} className="btn-icon"><X size={14} /></button>
             </div>
-            <div className="p-6 space-y-4">
-              {error && <div className="bg-red-900/30 border border-red-800 text-red-400 rounded-lg px-4 py-3 text-sm">{error}</div>}
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {error && <div className="alert-error">{error}</div>}
               <div>
-                <label className="text-green-400 text-sm font-medium block mb-2">Nome do produto <span className="text-red-500">*</span></label>
+                <label className="label">Nome do produto <span style={{ color: 'var(--status-red)' }}>*</span></label>
                 <input value={form.nome || ''} onChange={e => setForm({...form, nome: e.target.value})} className="input" placeholder="Ex: ALMADA" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label className="text-green-400 text-sm font-medium block mb-2">Quantidade <span className="text-red-500">*</span></label>
-                  <input type="number" value={form.quantidade || ''} onChange={e => setForm({...form, quantidade: e.target.value})} className="input" placeholder="0" />
+                  <label className="label">Quantidade <span style={{ color: 'var(--status-red)' }}>*</span></label>
+                  <input type="number" min="0" value={form.quantidade || ''} onChange={e => setForm({...form, quantidade: e.target.value})} className="input" placeholder="0" />
                 </div>
                 <div>
-                  <label className="text-green-400 text-sm font-medium block mb-2">Unidade</label>
+                  <label className="label">Unidade</label>
                   <select value={form.unidade || 'LT'} onChange={e => setForm({...form, unidade: e.target.value})} className="input">
                     <option value="LT">LT (Litros)</option>
                     <option value="KG">KG (Quilos)</option>
@@ -293,15 +305,15 @@ export default function EstoquePage() {
                 </div>
               </div>
               <div>
-                <label className="text-green-400 text-sm font-medium block mb-2">Lote</label>
+                <label className="label">Lote</label>
                 <input value={form.lote || ''} onChange={e => setForm({...form, lote: e.target.value})} className="input" placeholder="Ex: 017-25-19600" />
               </div>
               <div>
-                <label className="text-green-400 text-sm font-medium block mb-2">Data de vencimento</label>
+                <label className="label">Data de vencimento</label>
                 <input type="date" value={form.vencimento || ''} onChange={e => setForm({...form, vencimento: e.target.value})} className="input" />
               </div>
               <div>
-                <label className="text-green-400 text-sm font-medium block mb-2">Categoria</label>
+                <label className="label">Categoria</label>
                 <select value={form.categoria || ''} onChange={e => setForm({...form, categoria: e.target.value})} className="input">
                   <option value="">Selecione...</option>
                   <option value="Herbicida">Herbicida</option>
@@ -315,18 +327,18 @@ export default function EstoquePage() {
                 </select>
               </div>
               <div>
-                <label className="text-green-400 text-sm font-medium block mb-2">Valor unitário</label>
-                <input type="number" step="0.01" value={form.valorUnitario || ''} onChange={e => setForm({...form, valorUnitario: e.target.value})} className="input" placeholder="0.00" />
+                <label className="label">Valor unitário</label>
+                <input type="number" min="0" step="0.01" value={form.valorUnitario || ''} onChange={e => setForm({...form, valorUnitario: e.target.value})} className="input" placeholder="0.00" />
               </div>
               <div>
-                <label className="text-green-400 text-sm font-medium block mb-2">Observação</label>
+                <label className="label">Observação</label>
                 <input value={form.descricao || ''} onChange={e => setForm({...form, descricao: e.target.value})} className="input" placeholder="Observações..." />
               </div>
             </div>
-            <div className="flex gap-3 p-6 border-t border-[#243324]">
-              <button onClick={() => setShowModal(false)} className="btn-secondary flex-1 justify-center">Cancelar</button>
-              <button onClick={handleSave} disabled={saving} className="btn-primary flex-1 justify-center">
-                {saving ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Salvar'}
+            <div className="modal-footer">
+              <button onClick={() => setShowModal(false)} className="btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>Cancelar</button>
+              <button onClick={handleSave} disabled={saving} className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}>
+                {saving ? <span className="spinner" style={{ width: 14, height: 14, borderWidth: 2 }} /> : 'Salvar'}
               </button>
             </div>
           </div>

@@ -2,10 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Cookies from 'js-cookie'
-import {
-  DollarSign, TrendingUp, TrendingDown,
-  Wallet, BarChart2, ChevronDown
-} from 'lucide-react'
+import { TrendingUp, TrendingDown, Wallet, BarChart2, ChevronDown } from 'lucide-react'
 import CrudPage from '@/components/ui/CrudPage'
 import SemPermissao from '@/components/ui/SemPermissao'
 import { useDashboardFinanceiro, PeriodoFiltro } from './useDashboardFinanceiro'
@@ -15,19 +12,25 @@ import { usePropriedade } from '@/contexts/PropriedadeContext'
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 
-function KpiCard({ title, value, icon, color, sub }: {
-  title: string; value: string; icon: React.ReactNode; color: string; sub?: string
-}) {
+type KpiCardProps = { title: string; value: string; icon: React.ReactNode; accent: string; sub?: string }
+function KpiCard({ title, value, icon, accent, sub }: KpiCardProps) {
   return (
-    <div className={`rounded-xl px-3 py-2 border ${color} flex flex-col gap-1`}>
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-gray-400">{title}</span>
-        <div className="p-1 rounded-md bg-white/5">{icon}</div>
+    <div className="card" style={{ padding: '14px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--ink-dim)' }}>{title}</span>
+        <div style={{
+          width: 28, height: 28,
+          backgroundColor: 'var(--fill)',
+          border: '1px solid var(--line)',
+          borderRadius: 6,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: accent,
+        }}>
+          {icon}
+        </div>
       </div>
-      <div>
-        <p className="text-sm font-bold text-white leading-tight">{value}</p>
-        {sub && <p className="text-[10px] text-gray-500">{sub}</p>}
-      </div>
+      <p style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2 }}>{value}</p>
+      {sub && <p style={{ fontSize: 10, color: 'var(--ink-dim)', marginTop: 2 }}>{sub}</p>}
     </div>
   )
 }
@@ -44,9 +47,7 @@ const fields = [
 
 export default function FinanceiroPage() {
   const router = useRouter()
-
   const [autorizado, setAutorizado] = useState<boolean | null>(null)
-  const [canCreate,  setCanCreate]  = useState(false)
   const [tabsAbertas, setTabsAbertas] = useState(false)
 
   const {
@@ -58,9 +59,7 @@ export default function FinanceiroPage() {
   const periodo    = (periodoCtx || 'ANO_ATUAL') as PeriodoFiltro
   const setPeriodo = (v: PeriodoFiltro) => setPeriodoCtx(v)
 
-  const { data, loading, error, refetch } = useDashboardFinanceiro(
-    periodo, propriedadeId, safraId
-  )
+  const { data, loading, error } = useDashboardFinanceiro(periodo, propriedadeId, safraId)
   const resumo      = data?.resumo
   const lancamentos = data?.lancamentosRecentes ?? []
 
@@ -70,63 +69,75 @@ export default function FinanceiroPage() {
       const parsed = JSON.parse(u)
       const isAdmin = parsed.perfil === 'admin'
       const perm    = parsed.permissoes || {}
-      setCanCreate(isAdmin || perm?.financeiro?.criar === true)
       setAutorizado(isAdmin || perm?.financeiro?.ver === true ? true : false)
     }
   }, [])
-
-  const handleNovo = () => {
-    const params = new URLSearchParams()
-    if (propriedadeId) params.set('fazendaId', propriedadeId)
-    if (safraId)       params.set('safraId', safraId)
-    const query = params.toString()
-    router.push(query ? `/financeiro/novo?${query}` : '/financeiro/novo')
-  }
 
   if (autorizado === null) return null
   if (!autorizado)         return <SemPermissao />
 
   return (
-    <div className="space-y-3">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-      {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-red-400 text-sm">
-          {error}
-        </div>
-      )}
+      {error && <div className="alert-error">{error}</div>}
 
       {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <KpiCard title="Receitas"
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+        <KpiCard
+          title="Receitas"
           value={loading ? '...' : formatCurrency(resumo?.totalReceitas ?? 0)}
-          icon={<TrendingUp className="w-4 h-4 text-emerald-400" />}
-          color="border-emerald-500/20 bg-emerald-500/5" />
-        <KpiCard title="Despesas"
+          icon={<TrendingUp size={14} />}
+          accent="var(--status-green)"
+        />
+        <KpiCard
+          title="Despesas"
           value={loading ? '...' : formatCurrency(resumo?.totalDespesas ?? 0)}
-          icon={<TrendingDown className="w-4 h-4 text-red-400" />}
-          color="border-red-500/20 bg-red-500/5" />
-        <KpiCard title="Saldo"
+          icon={<TrendingDown size={14} />}
+          accent="var(--status-red)"
+        />
+        <KpiCard
+          title="Saldo"
           value={loading ? '...' : formatCurrency(resumo?.saldo ?? 0)}
-          icon={<Wallet className="w-4 h-4 text-blue-400" />}
-          color={`border-blue-500/20 ${(resumo?.saldo ?? 0) >= 0 ? 'bg-blue-500/5' : 'bg-red-500/5'}`} />
-        <KpiCard title="Margem"
+          icon={<Wallet size={14} />}
+          accent={(resumo?.saldo ?? 0) >= 0 ? 'var(--status-blue)' : 'var(--status-red)'}
+        />
+        <KpiCard
+          title="Margem de lucro"
           value={loading ? '...' : `${resumo?.margemLucro ?? 0}%`}
-          icon={<BarChart2 className="w-4 h-4 text-purple-400" />}
-          color="border-purple-500/20 bg-purple-500/5"
-          sub="Margem de lucro" />
+          icon={<BarChart2 size={14} />}
+          accent="var(--status-purple)"
+          sub="Margem de lucro"
+        />
       </div>
 
-      {/* Tabs — Contas a Pagar / Receber */}
-      <div className="rounded-2xl border border-white/8 bg-white/[0.02] overflow-hidden">
+      {/* Contas a Pagar / Receber accordion */}
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         <button
           onClick={() => setTabsAbertas(prev => !prev)}
-          className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors"
+          style={{
+            width: '100%',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '12px 16px',
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 500,
+            color: 'var(--ink)',
+          }}
         >
-          <span className="text-sm font-medium text-gray-300">Contas a Pagar / Contas a Receber</span>
-          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${tabsAbertas ? 'rotate-180' : ''}`} />
+          <span>Contas a Pagar / Contas a Receber</span>
+          <ChevronDown
+            size={15}
+            style={{
+              color: 'var(--ink-dim)',
+              transform: tabsAbertas ? 'rotate(180deg)' : 'none',
+              transition: 'transform 200ms',
+            }}
+          />
         </button>
         {tabsAbertas && (
-          <div className="px-4 pb-4">
+          <div style={{ padding: '0 16px 16px', borderTop: '1px solid var(--line)' }}>
             <FinanceiroTabs lancamentos={lancamentos} loading={loading} />
           </div>
         )}
