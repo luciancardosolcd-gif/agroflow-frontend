@@ -34,7 +34,7 @@ export default function LoginPage() {
       const { data } = await api.post('/auth/login', { email, senha })
       Cookies.set('accessToken', data.accessToken, { expires: 1 })
       Cookies.set('user', JSON.stringify(data.user), { expires: 1 })
-      router.push('/dashboard')
+      router.push(data.user?.isSuperAdmin ? '/superadmin' : '/dashboard')
     } catch {
       setError('E-mail ou senha incorretos')
     } finally {
