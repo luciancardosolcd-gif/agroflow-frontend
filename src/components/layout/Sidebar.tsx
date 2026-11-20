@@ -36,7 +36,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/estoque',      label: 'Estq. Insumos', icon: Package,    perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'estoque' },
       { href: '/producao',     label: 'Estq. Produção',icon: Wheat,      perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'estoque' },
       { href: '/fornecedores', label: 'Fornecedores',  icon: Truck,      perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'fornecedores' },
-      { href: '/maquinarios',  label: 'Maquinários',   icon: Cog,        perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'maquinarios' },
+      { href: '/patrimonio',   label: 'Patrimônio',    icon: Cog,        perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'maquinarios' },
       { href: '/epis',         label: 'EPIs',           icon: HardHat,    perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'epis' },
       { href: '/diesel',       label: 'Diesel',         icon: Fuel,       perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'diesel' },
       { href: '/documentos',   label: 'Documentos',     icon: FolderOpen, perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'documentos' },
