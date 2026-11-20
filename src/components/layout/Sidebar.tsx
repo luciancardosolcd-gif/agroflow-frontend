@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import {
   Home, Users, DollarSign, FileText, Package,
   UserCheck, Truck, ChevronRight, LogOut, Shield,
-  Tractor, MapPin, Sprout, BarChart2, HardHat, Fuel, FolderOpen, Cog, ClipboardList
+  Tractor, MapPin, Sprout, BarChart2, HardHat, Fuel, FolderOpen, Cog, ClipboardList, Wheat
 } from 'lucide-react'
 
 const SUPER_ADMINS = ['luciancardoso@agroflow.com', 'admin01@agroflow.com']
@@ -33,7 +33,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Operações',
     items: [
-      { href: '/estoque',      label: 'Estoque',       icon: Package,    perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'estoque' },
+      { href: '/estoque',      label: 'Estq. Insumos', icon: Package,    perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'estoque' },
+      { href: '/producao',     label: 'Estq. Produção',icon: Wheat,      perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'estoque' },
       { href: '/fornecedores', label: 'Fornecedores',  icon: Truck,      perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'fornecedores' },
       { href: '/maquinarios',  label: 'Maquinários',   icon: Cog,        perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'maquinarios' },
       { href: '/epis',         label: 'EPIs',           icon: HardHat,    perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'epis' },
