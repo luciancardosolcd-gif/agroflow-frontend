@@ -2,14 +2,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
-import { MapPin, Sprout, Tractor, Leaf, Map } from 'lucide-react'
+import { MapPin, Sprout, Tractor, Leaf, Map, ClipboardList } from 'lucide-react'
 
 const SUB_ITEMS = [
-  { href: '/produtor',                   label: 'Painel Produtor',     icon: Tractor, exact: true  },
-  { href: '/produtor/propriedades',      label: 'Propriedades',        icon: MapPin,  exact: false },
-  { href: '/produtor/safras',            label: 'Safras & Custos',     icon: Sprout,  exact: false },
-  { href: '/produtor/cotacoes-insumos',  label: 'Cotações de Insumos', icon: Leaf,    exact: false },
-  { href: '/produtor/mapas',             label: 'Mapas & Talhões',     icon: Map,     exact: false },
+  { href: '/produtor',                   label: 'Painel Produtor',     icon: Tractor,       exact: true  },
+  { href: '/produtor/propriedades',      label: 'Propriedades',        icon: MapPin,        exact: false },
+  { href: '/produtor/safras',            label: 'Safras & Custos',     icon: Sprout,        exact: false },
+  { href: '/produtor/atividades',        label: 'Atividades',          icon: ClipboardList, exact: false },
+  { href: '/produtor/cotacoes-insumos',  label: 'Cotações de Insumos', icon: Leaf,          exact: false },
+  { href: '/produtor/mapas',             label: 'Mapas & Talhões',     icon: Map,           exact: false },
 ]
 
 function ProdutorSubNav() {

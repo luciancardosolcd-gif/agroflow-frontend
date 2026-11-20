@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import {
   Home, Users, DollarSign, FileText, Package,
   UserCheck, Truck, ChevronRight, LogOut, Shield,
-  Tractor, MapPin, Sprout, BarChart2, HardHat, Fuel, FolderOpen, Cog
+  Tractor, MapPin, Sprout, BarChart2, HardHat, Fuel, FolderOpen, Cog, ClipboardList
 } from 'lucide-react'
 
 const SUPER_ADMINS = ['luciancardoso@agroflow.com', 'admin01@agroflow.com']
@@ -46,8 +46,9 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/produtor',   label: 'Painel Produtor', icon: Tractor,  perfis: ['admin','produtor','agronomo','visitante'], modulo: 'produtor',
         children: [
-          { href: '/produtor/propriedades', label: 'Propriedades', icon: MapPin },
+          { href: '/produtor/propriedades', label: 'Propriedades',    icon: MapPin },
           { href: '/produtor/safras',       label: 'Safras & Custos', icon: Sprout },
+          { href: '/produtor/atividades',   label: 'Atividades',      icon: ClipboardList },
         ]
       },
       { href: '/relatorios', label: 'Relatórios',      icon: BarChart2, perfis: ['admin','gestor','operador','agronomo','visitante'], modulo: 'relatorios' },
