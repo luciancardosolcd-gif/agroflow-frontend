@@ -6,6 +6,7 @@ import { formatarData } from '@/lib/dates'
 import {
   Plus, Search, RefreshCw, X, Archive, Edit2, Trash2, ChevronDown, ChevronRight,
   Tractor, Truck, Warehouse, Building2, CloudRain, RotateCw, Boxes, Gauge,
+  Wrench, BellRing, LayoutDashboard, Coins, AlertTriangle, Package,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,6 +23,22 @@ interface Patrimonio {
   observacoes?: string; arquivado: boolean
 }
 interface Silo { id: string; nome: string; descricao?: string; tipo: string; arquivado: boolean }
+
+interface ManutItem { insumoId: string; nome: string; quantidade: number; unidade: string }
+interface Rateio { safraId: string; safraNome: string; percentual: number }
+interface Manutencao {
+  id: string; patrimonioId: string; data: string; responsavelId?: string; responsavelNome?: string
+  horimetro?: number; itens: ManutItem[]; localEstoqueId?: string; rateio: Rateio[]
+  custoTotal: number; observacoes?: string
+}
+interface Alerta {
+  id: string; patrimonioId: string; mensagem: string; modo: 'HORIMETRO' | 'DATA'
+  recorrente: boolean; periodoH?: number; ultimoHorimetro?: number; alvoHorimetro?: number; dataAlvo?: string
+}
+interface InsumoCat { id: string; nome: string; unidade?: string; status?: string }
+interface LocalEstoque { id: string; nome: string; isPadrao?: boolean }
+interface SafraRef { id: string; nome: string }
+interface UserRef { id: string; nome: string }
 
 // Item unificado para exibição (patrimônio ou silo)
 interface Ativo {
@@ -68,7 +85,7 @@ const GRUPO_ICON: Record<string, React.ElementType> = {
 function fmtBrl(v?: number) {
   return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
-function fmtNum(v?: number, casas = 1) {
+function fmtNum(v?: number | null, casas = 1) {
   return Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
 }
 
@@ -84,6 +101,8 @@ export default function PatrimonioPage() {
   const [selId, setSelId] = useState<string | null>(null)
   const [gruposAbertos, setGruposAbertos] = useState<Record<string, boolean>>({})
 
+  const [aba, setAba] = useState<'painel' | 'eventos' | 'custos'>('painel')
+
   const [showModal, setShowModal] = useState(false)
   const [step, setStep] = useState<'tipo' | 'form'>('tipo')
   const [editId, setEditId] = useState<string | null>(null)
@@ -91,6 +110,20 @@ export default function PatrimonioPage() {
   const [form, setForm] = useState<Record<string, any>>({})
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
+
+  // Eventos
+  const [manutencoes, setManutencoes] = useState<Manutencao[]>([])
+  const [alertas, setAlertas] = useState<Alerta[]>([])
+  const [catalogo, setCatalogo] = useState<InsumoCat[]>([])
+  const [locais, setLocais] = useState<LocalEstoque[]>([])
+  const [safras, setSafras] = useState<SafraRef[]>([])
+  const [usuarios, setUsuarios] = useState<UserRef[]>([])
+  const [showManutModal, setShowManutModal] = useState(false)
+  const [showAlertaModal, setShowAlertaModal] = useState(false)
+  const [evForm, setEvForm] = useState<Record<string, any>>({})
+  const [evEditId, setEvEditId] = useState<string | null>(null)
+  const [evSaving, setEvSaving] = useState(false)
+  const [evErr, setEvErr] = useState('')
 
   // ── Carregamento ────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -106,7 +139,31 @@ export default function PatrimonioPage() {
     } catch { /* noop */ } finally { setLoading(false) }
   }, [mostrarArquivados])
 
+  const loadEventos = useCallback(async () => {
+    const [m, a] = await Promise.all([
+      api.get('/patrimonios/manutencoes/lista').catch(() => ({ data: [] })),
+      api.get('/patrimonios/alertas/lista').catch(() => ({ data: [] })),
+    ])
+    setManutencoes(Array.isArray(m.data) ? m.data : [])
+    setAlertas(Array.isArray(a.data) ? a.data : [])
+  }, [])
+
+  const loadRefs = useCallback(() => {
+    Promise.all([
+      api.get('/estoque').catch(() => ({ data: [] })),
+      api.get('/estoque/locais/lista').catch(() => ({ data: [] })),
+      api.get('/safras').catch(() => ({ data: [] })),
+      api.get('/users').catch(() => ({ data: [] })),
+    ]).then(([c, l, sf, u]) => {
+      setCatalogo(Array.isArray(c.data) ? c.data : [])
+      setLocais(Array.isArray(l.data) ? l.data : [])
+      setSafras(Array.isArray(sf.data) ? sf.data : [])
+      setUsuarios(Array.isArray(u.data) ? u.data : [])
+    })
+  }, [])
+
   useEffect(() => { load() }, [load])
+  useEffect(() => { loadEventos(); loadRefs() }, [loadEventos, loadRefs])
 
   // ── Normaliza em "ativos" ─────────────────────────────────────────────────
   const ativos: Ativo[] = [
@@ -196,6 +253,89 @@ export default function PatrimonioPage() {
       load()
     } catch (e) { alert(mensagemErro(e)) }
   }
+
+  // ── Eventos: Manutenção ─────────────────────────────────────────────────────
+  const patrimoniosMaquina = patrimonios // todos podem ter manutenção
+  const nomePatrimonio = (id: string) => patrimonios.find(p => p.id === id)?.nome || '—'
+  const localPadraoId = locais.find(l => l.isPadrao)?.id || ''
+
+  const openManut = () => {
+    const hoje = new Date().toISOString().slice(0, 10)
+    const alvo = selecionado && !selecionado.isSilo ? selId : ''
+    const horimetroAtual = selecionado && !selecionado.isSilo ? (selecionado.horimetro ?? '') : ''
+    setEvForm({ patrimonioId: alvo || '', data: hoje, horimetro: horimetroAtual, localEstoqueId: localPadraoId, itens: [], rateio: [] })
+    setEvEditId(null); setEvErr(''); setShowManutModal(true)
+  }
+  const openManutEdit = (m: Manutencao) => {
+    setEvForm({ ...m, itens: m.itens || [], rateio: m.rateio || [] })
+    setEvEditId(m.id); setEvErr(''); setShowManutModal(true)
+  }
+  const evUpd = (k: string, v: any) => { setEvForm(f => ({ ...f, [k]: v })); setEvErr('') }
+
+  const addItem = () => evUpd('itens', [...(evForm.itens || []), { insumoId: '', nome: '', quantidade: 0, unidade: 'un' }])
+  const updItem = (i: number, field: string, val: any) => {
+    const itens = [...(evForm.itens || [])]
+    const it = { ...itens[i], [field]: val }
+    if (field === 'insumoId') { const c = catalogo.find(x => x.id === val); if (c) { it.nome = c.nome; if (c.unidade) it.unidade = c.unidade } }
+    itens[i] = it; evUpd('itens', itens)
+  }
+  const rmItem = (i: number) => evUpd('itens', (evForm.itens || []).filter((_: any, idx: number) => idx !== i))
+
+  const addRateio = () => evUpd('rateio', [...(evForm.rateio || []), { safraId: '', safraNome: '', percentual: 100 }])
+  const updRateio = (i: number, field: string, val: any) => {
+    const r = [...(evForm.rateio || [])]
+    const row = { ...r[i], [field]: val }
+    if (field === 'safraId') { const s = safras.find(x => x.id === val); row.safraNome = s?.nome || '' }
+    r[i] = row; evUpd('rateio', r)
+  }
+  const rmRateio = (i: number) => evUpd('rateio', (evForm.rateio || []).filter((_: any, idx: number) => idx !== i))
+
+  const saveManut = async () => {
+    if (!evForm.patrimonioId) { setEvErr('Selecione o patrimônio'); return }
+    setEvSaving(true); setEvErr('')
+    try {
+      if (evEditId) await api.put(`/patrimonios/manutencoes/${evEditId}`, evForm)
+      else          await api.post('/patrimonios/manutencoes', evForm)
+      setShowManutModal(false); loadEventos(); load()
+    } catch (e) { setEvErr(mensagemErro(e)) } finally { setEvSaving(false) }
+  }
+  const delManut = async (m: Manutencao) => {
+    if (!confirm('Excluir esta manutenção? O estoque consumido será devolvido.')) return
+    try { await api.delete(`/patrimonios/manutencoes/${m.id}`); loadEventos(); load() }
+    catch (e) { alert(mensagemErro(e)) }
+  }
+
+  // ── Eventos: Alerta ─────────────────────────────────────────────────────────
+  const openAlerta = () => {
+    const alvo = selecionado && !selecionado.isSilo ? selId : ''
+    const ultimo = selecionado && !selecionado.isSilo ? (selecionado.horimetro ?? 0) : 0
+    setEvForm({ patrimonioId: alvo || '', modo: 'HORIMETRO', recorrente: true, periodoH: '', ultimoHorimetro: ultimo, mensagem: '' })
+    setEvEditId(null); setEvErr(''); setShowAlertaModal(true)
+  }
+  const openAlertaEdit = (a: Alerta) => { setEvForm({ ...a }); setEvEditId(a.id); setEvErr(''); setShowAlertaModal(true) }
+  const saveAlerta = async () => {
+    if (!evForm.patrimonioId) { setEvErr('Selecione o patrimônio'); return }
+    if (!evForm.mensagem?.trim()) { setEvErr('Informe a mensagem do alerta'); return }
+    setEvSaving(true); setEvErr('')
+    try {
+      if (evEditId) await api.put(`/patrimonios/alertas/${evEditId}`, evForm)
+      else          await api.post('/patrimonios/alertas', evForm)
+      setShowAlertaModal(false); loadEventos()
+    } catch (e) { setEvErr(mensagemErro(e)) } finally { setEvSaving(false) }
+  }
+  const delAlerta = async (a: Alerta) => {
+    if (!confirm('Excluir este alerta?')) return
+    try { await api.delete(`/patrimonios/alertas/${a.id}`); loadEventos() }
+    catch (e) { alert(mensagemErro(e)) }
+  }
+
+  // Manutenções/alertas visíveis (filtra pelo item selecionado, se for patrimônio)
+  const filtrarPorSel = !!selId && !!selecionado && !selecionado.isSilo
+  const manutVisiveis = filtrarPorSel ? manutencoes.filter(m => m.patrimonioId === selId) : manutencoes
+  const alertasVisiveis = filtrarPorSel ? alertas.filter(a => a.patrimonioId === selId) : alertas
+
+  // Custos do período (simplificado: soma manutenções visíveis)
+  const custoManutencoes = manutVisiveis.reduce((acc, m) => acc + Number(m.custoTotal || 0), 0)
 
   const tipoForm = form.tipo as TipoPatrimonio
   const usaOdometro = tipoForm === 'VEICULO'
@@ -292,7 +432,29 @@ export default function PatrimonioPage() {
 
         {/* ── Coluna direita: painel ──────────────────────────────────────── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {selecionado ? (
+
+          {/* Abas */}
+          <div style={{ display: 'flex', gap: 2, borderBottom: '1px solid var(--line)' }}>
+            {([
+              { id: 'painel',  label: 'Painel',           icon: LayoutDashboard },
+              { id: 'eventos', label: 'Eventos',          icon: Wrench          },
+              { id: 'custos',  label: 'Custos no período', icon: Coins          },
+            ] as const).map(tab => (
+              <button key={tab.id} onClick={() => setAba(tab.id)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+                  fontSize: 13, fontWeight: aba === tab.id ? 600 : 400,
+                  color: aba === tab.id ? 'var(--brand)' : 'var(--ink-soft)',
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  borderBottom: aba === tab.id ? '2px solid var(--brand)' : '2px solid transparent',
+                  marginBottom: -1,
+                }}>
+                <tab.icon size={14} /> {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {aba === 'painel' && (selecionado ? (
             <div className="card" style={{ padding: 20 }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                 <div style={{ display: 'flex', gap: 14 }}>
@@ -349,13 +511,97 @@ export default function PatrimonioPage() {
                 <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginTop: 4 }}>Selecione um item à esquerda para ver os detalhes.</div>
               </div>
             </div>
+          ))}
+
+          {/* ── Aba Eventos ───────────────────────────────────────────────── */}
+          {aba === 'eventos' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                <button className="btn-secondary" onClick={openAlerta}><BellRing size={13} /> Novo alerta</button>
+                <button className="btn-primary" onClick={openManut}><Wrench size={13} /> Nova manutenção</button>
+              </div>
+
+              {/* Alertas */}
+              {alertasVisiveis.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-dim)', letterSpacing: '.06em', textTransform: 'uppercase' }}>Alertas de manutenção</div>
+                  {alertasVisiveis.map(a => {
+                    const pat = patrimonios.find(p => p.id === a.patrimonioId)
+                    const atual = Number(pat?.horimetro || 0)
+                    const falta = a.alvoHorimetro != null ? Number(a.alvoHorimetro) - atual : null
+                    const venceu = falta != null && falta <= 0
+                    return (
+                      <div key={a.id} className="card" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, borderLeft: `3px solid ${venceu ? 'var(--status-red)' : 'var(--status-amber)'}` }}>
+                        <BellRing size={16} style={{ color: venceu ? 'var(--status-red)' : 'var(--status-amber)', flexShrink: 0 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)' }}>{nomePatrimonio(a.patrimonioId)} — {a.mensagem}</div>
+                          <div style={{ fontSize: 11, color: 'var(--ink-dim)' }}>
+                            {a.modo === 'HORIMETRO'
+                              ? (venceu
+                                  ? `Vencido (alvo ${fmtNum(a.alvoHorimetro, 0)} h, atual ${fmtNum(atual, 0)} h)`
+                                  : `Em ${fmtNum(falta, 0)} h (alvo ${fmtNum(a.alvoHorimetro, 0)} h)`)
+                              : `Por data${a.dataAlvo ? ` — ${formatarData(a.dataAlvo)}` : ''}`}
+                            {a.recorrente && ' · recorrente'}
+                          </div>
+                        </div>
+                        <button className="btn-icon" onClick={() => openAlertaEdit(a)}><Edit2 size={12} /></button>
+                        <button className="btn-icon btn-icon-danger" onClick={() => delAlerta(a)}><Trash2 size={12} /></button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* Manutenções */}
+              <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                {manutVisiveis.length === 0 ? (
+                  <div className="empty-state">
+                    <Wrench className="empty-state-icon" />
+                    <div className="empty-state-text">Nenhuma manutenção registrada{filtrarPorSel ? ' para este bem' : ''}.</div>
+                  </div>
+                ) : (
+                  <table className="data-table">
+                    <thead>
+                      <tr><th>Data</th><th>Patrimônio</th><th>Itens</th><th>Horímetro</th><th style={{ textAlign: 'right' }}>Custo</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                      {manutVisiveis.map(m => (
+                        <tr key={m.id} style={{ cursor: 'pointer' }} onClick={() => openManutEdit(m)}>
+                          <td style={{ fontSize: 12, color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>{formatarData(m.data)}</td>
+                          <td style={{ fontWeight: 500 }}>{nomePatrimonio(m.patrimonioId)}</td>
+                          <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>{(m.itens || []).map(i => `${i.nome} (${i.quantidade}${i.unidade})`).join(', ') || '—'}</td>
+                          <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>{m.horimetro != null ? `${fmtNum(m.horimetro, 0)} h` : '—'}</td>
+                          <td style={{ textAlign: 'right', fontSize: 13 }}>{fmtBrl(m.custoTotal)}</td>
+                          <td onClick={e => e.stopPropagation()}>
+                            <button className="btn-icon btn-icon-danger" onClick={() => delManut(m)}><Trash2 size={12} /></button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
           )}
 
-          {/* Placeholder dos próximos recursos */}
-          <div className="card" style={{ padding: 16, fontSize: 12, color: 'var(--ink-dim)', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <Gauge size={14} />
-            Eventos (manutenções, alertas por horímetro) e custos no período chegam na próxima etapa. Abastecimento continua na aba Diesel.
-          </div>
+          {/* ── Aba Custos ────────────────────────────────────────────────── */}
+          {aba === 'custos' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+                <div className="card" style={{ padding: '14px 16px' }}>
+                  <div className="stat-value">{fmtBrl(custoManutencoes)}</div>
+                  <div className="stat-label">Gastos em manutenções</div>
+                </div>
+                <div className="card" style={{ padding: '14px 16px' }}>
+                  <div className="stat-value">{manutVisiveis.length}</div>
+                  <div className="stat-label">Manutenções no total</div>
+                </div>
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--ink-dim)' }}>
+                Abastecimentos entram no cálculo de custos quando a tela de Diesel for integrada ao patrimônio (próxima etapa).
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -486,6 +732,176 @@ export default function PatrimonioPage() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Manutenção ─────────────────────────────────────────────── */}
+      {showManutModal && (
+        <div className="modal-backdrop">
+          <div className="modal-panel" style={{ maxWidth: 620, width: '95vw' }}>
+            <div className="modal-header">
+              <span className="modal-title">{evEditId ? 'Editar manutenção' : 'Nova manutenção'}</span>
+              <button onClick={() => setShowManutModal(false)} style={{ background: 'none', border: 'none', color: 'var(--ink-dim)', cursor: 'pointer' }}><X size={16} /></button>
+            </div>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {evErr && <div className="alert-error">{evErr}</div>}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label className="label">Patrimônio *</label>
+                  <select className="input" value={evForm.patrimonioId || ''} onChange={e => evUpd('patrimonioId', e.target.value)}>
+                    <option value="">Selecione...</option>
+                    {patrimoniosMaquina.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Data *</label>
+                  <input className="input" type="date" value={evForm.data || ''} onChange={e => evUpd('data', e.target.value)} />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label className="label">Responsável</label>
+                  <select className="input" value={evForm.responsavelId || ''} onChange={e => { const u = usuarios.find(x => x.id === e.target.value); evUpd('responsavelId', e.target.value); evUpd('responsavelNome', u?.nome || '') }}>
+                    <option value="">—</option>
+                    {usuarios.map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Horímetro (h)</label>
+                  <input className="input" type="number" min={0} step="any" value={evForm.horimetro ?? ''} onChange={e => evUpd('horimetro', e.target.value)} />
+                </div>
+              </div>
+
+              {/* Itens / insumos */}
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-dim)', letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 6 }}>
+                  Peças e insumos (baixa no estoque)
+                </div>
+                <div style={{ marginBottom: 8 }}>
+                  <label className="label">Local de estoque (origem da baixa)</label>
+                  <select className="input" value={evForm.localEstoqueId || ''} onChange={e => evUpd('localEstoqueId', e.target.value)}>
+                    <option value="">Selecione...</option>
+                    {locais.map(l => <option key={l.id} value={l.id}>{l.nome}{l.isPadrao ? ' ★' : ''}</option>)}
+                  </select>
+                </div>
+                {catalogo.length === 0 && (
+                  <div style={{ fontSize: 12, color: 'var(--status-amber)', marginBottom: 6 }}>Nenhum insumo no catálogo. Cadastre em Estoque para dar baixa.</div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(evForm.itens || []).map((it: ManutItem, i: number) => (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 80px 90px 28px', gap: 6, alignItems: 'center' }}>
+                      <select className="input" value={it.insumoId || ''} onChange={e => updItem(i, 'insumoId', e.target.value)}>
+                        <option value="">Insumo...</option>
+                        {catalogo.filter(c => c.status !== 'inativo').map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                      </select>
+                      <input className="input" value={it.unidade} onChange={e => updItem(i, 'unidade', e.target.value)} placeholder="un" />
+                      <input className="input" type="number" min={0} step="any" value={it.quantidade || ''} onChange={e => updItem(i, 'quantidade', Number(e.target.value))} placeholder="Qtd" />
+                      <button onClick={() => rmItem(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--status-red)' }}><X size={14} /></button>
+                    </div>
+                  ))}
+                </div>
+                <button className="btn-secondary" style={{ marginTop: 6 }} onClick={addItem}><Plus size={13} /> Incluir item</button>
+              </div>
+
+              {/* Rateio por safra */}
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-dim)', letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 6 }}>
+                  Apropriação de custo por safra (opcional)
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(evForm.rateio || []).map((r: Rateio, i: number) => (
+                    <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 90px 28px', gap: 6, alignItems: 'center' }}>
+                      <select className="input" value={r.safraId || ''} onChange={e => updRateio(i, 'safraId', e.target.value)}>
+                        <option value="">Safra...</option>
+                        {safras.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
+                      </select>
+                      <input className="input" type="number" min={0} max={100} step="any" value={r.percentual || ''} onChange={e => updRateio(i, 'percentual', Number(e.target.value))} placeholder="%" />
+                      <button onClick={() => rmRateio(i)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--status-red)' }}><X size={14} /></button>
+                    </div>
+                  ))}
+                </div>
+                <button className="btn-secondary" style={{ marginTop: 6 }} onClick={addRateio}><Plus size={13} /> Incluir safra</button>
+              </div>
+
+              <div>
+                <label className="label">Observações</label>
+                <textarea className="input" rows={2} value={evForm.observacoes || ''} onChange={e => evUpd('observacoes', e.target.value)} style={{ resize: 'vertical' }} />
+              </div>
+            </div>
+            <div className="modal-footer" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn-secondary" onClick={() => setShowManutModal(false)}>Cancelar</button>
+              <button className="btn-primary" onClick={saveManut} disabled={evSaving}>
+                {evSaving ? <span className="spinner" style={{ width: 14, height: 14 }} /> : evEditId ? 'Salvar' : 'Registrar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal: Alerta de manutenção ───────────────────────────────────── */}
+      {showAlertaModal && (
+        <div className="modal-backdrop">
+          <div className="modal-panel" style={{ maxWidth: 480 }}>
+            <div className="modal-header">
+              <span className="modal-title">{evEditId ? 'Editar alerta' : 'Novo alerta de manutenção'}</span>
+              <button onClick={() => setShowAlertaModal(false)} style={{ background: 'none', border: 'none', color: 'var(--ink-dim)', cursor: 'pointer' }}><X size={16} /></button>
+            </div>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {evErr && <div className="alert-error">{evErr}</div>}
+              <div>
+                <label className="label">Patrimônio *</label>
+                <select className="input" value={evForm.patrimonioId || ''} onChange={e => evUpd('patrimonioId', e.target.value)}>
+                  <option value="">Selecione...</option>
+                  {patrimoniosMaquina.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Mensagem *</label>
+                <input className="input" value={evForm.mensagem || ''} onChange={e => evUpd('mensagem', e.target.value)} placeholder="Ex: Troca de óleo" />
+              </div>
+              <div>
+                <label className="label">Modo</label>
+                <select className="input" value={evForm.modo || 'HORIMETRO'} onChange={e => evUpd('modo', e.target.value)}>
+                  <option value="HORIMETRO">Por horímetro</option>
+                  <option value="DATA">Por data</option>
+                </select>
+              </div>
+              {evForm.modo === 'DATA' ? (
+                <div>
+                  <label className="label">Data-alvo</label>
+                  <input className="input" type="date" value={evForm.dataAlvo || ''} onChange={e => evUpd('dataAlvo', e.target.value)} />
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div>
+                      <label className="label">Última manutenção em (h) *</label>
+                      <input className="input" type="number" min={0} step="any" value={evForm.ultimoHorimetro ?? ''} onChange={e => evUpd('ultimoHorimetro', e.target.value)} />
+                    </div>
+                    <div>
+                      <label className="label">Intervalo (h) *</label>
+                      <input className="input" type="number" min={0} step="any" value={evForm.periodoH ?? ''} onChange={e => evUpd('periodoH', e.target.value)} placeholder="400" />
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--ink-soft)' }}>
+                    Alerta programado para: <strong>{fmtNum((Number(evForm.ultimoHorimetro) || 0) + (Number(evForm.periodoH) || 0), 0)} h</strong>
+                  </div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                    <input type="checkbox" checked={!!evForm.recorrente} onChange={e => evUpd('recorrente', e.target.checked)} style={{ accentColor: 'var(--brand)' }} />
+                    Recorrente (reagenda após cada manutenção)
+                  </label>
+                </>
+              )}
+            </div>
+            <div className="modal-footer" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn-secondary" onClick={() => setShowAlertaModal(false)}>Cancelar</button>
+              <button className="btn-primary" onClick={saveAlerta} disabled={evSaving}>
+                {evSaving ? <span className="spinner" style={{ width: 14, height: 14 }} /> : evEditId ? 'Salvar' : 'Criar alerta'}
+              </button>
+            </div>
           </div>
         </div>
       )}
