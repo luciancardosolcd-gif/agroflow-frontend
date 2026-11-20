@@ -6,7 +6,7 @@ import { formatarData } from '@/lib/dates'
 import {
   Plus, Search, RefreshCw, ClipboardList, X, Trash2,
   Layers, Sprout, Wheat, FlaskConical, Droplets, Tractor,
-  Eye, MoreHorizontal, ChevronDown,
+  Eye, MoreHorizontal, ChevronDown, Package, AlertCircle,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@ type TipoAtividade =
 type StatusAtividade = 'A_FAZER' | 'EM_PROGRESSO' | 'REVISAR' | 'CONCLUIDA'
 
 interface AtividadeTalhao   { talhaoId: string; nome: string; percentual: number; hectares: number }
-interface AtividadeInsumo   { nome: string; unidade: string; dosePorHa: number; total: number }
+interface AtividadeInsumo   { insumoId?: string; localEstoqueId?: string; nome: string; unidade: string; dosePorHa: number; total: number }
 interface AtividadeMaquinario { maquinarioId: string; nome: string }
 interface AtividadeEquipe   { userId: string; nome: string }
 
@@ -33,10 +33,13 @@ interface Atividade {
   notas?: string; createdAt: string
 }
 
-interface Safra      { id: string; nome: string; cultura?: string }
-interface Talhao     { id: string; nome: string; area_hectares?: number }
-interface Maquinario { id: string; nome: string }
-interface User       { id: string; nome: string; email: string }
+interface Safra       { id: string; nome: string; cultura?: string }
+interface Talhao      { id: string; nome: string; area_hectares?: number }
+interface Maquinario  { id: string; nome: string }
+interface User        { id: string; nome: string; email: string }
+interface InsumoCat   { id: string; nome: string; unidade?: string; tipo?: string; status?: string }
+interface LocalEstoque{ id: string; nome: string; isPadrao?: boolean }
+interface SaldoEstoque{ insumoId: string; localId: string; saldo: number }
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -98,6 +101,9 @@ export default function AtividadesPage() {
   const [talhoes, setTalhoes]         = useState<Talhao[]>([])
   const [maquinarios, setMaquinarios] = useState<Maquinario[]>([])
   const [users, setUsers]             = useState<User[]>([])
+  const [catalogo, setCatalogo]       = useState<InsumoCat[]>([])
+  const [locaisEstoque, setLocaisEstoque] = useState<LocalEstoque[]>([])
+  const [saldos, setSaldos]           = useState<SaldoEstoque[]>([])
   const [loading, setLoading]         = useState(true)
 
   // Filtros da lista
@@ -130,6 +136,18 @@ export default function AtividadesPage() {
 
   useEffect(() => { loadAtividades() }, [loadAtividades])
 
+  const loadEstoque = useCallback(() => {
+    Promise.all([
+      api.get('/estoque').catch(() => ({ data: [] })),
+      api.get('/estoque/locais/lista').catch(() => ({ data: [] })),
+      api.get('/estoque/saldos').catch(() => ({ data: [] })),
+    ]).then(([c, l, sal]) => {
+      setCatalogo(Array.isArray(c.data) ? c.data : [])
+      setLocaisEstoque(Array.isArray(l.data) ? l.data : [])
+      setSaldos(Array.isArray(sal.data) ? sal.data : [])
+    })
+  }, [])
+
   useEffect(() => {
     Promise.all([
       api.get('/safras').catch(() => ({ data: [] })),
@@ -142,7 +160,8 @@ export default function AtividadesPage() {
       setMaquinarios(Array.isArray(m.data) ? m.data : [])
       setUsers(Array.isArray(u.data) ? u.data : [])
     })
-  }, [])
+    loadEstoque()
+  }, [loadEstoque])
 
   // ── Filtro da lista ─────────────────────────────────────────────────────────
   const filtered = atividades.filter(a => {
@@ -212,19 +231,33 @@ export default function AtividadesPage() {
   }
 
   // ── Insumos ─────────────────────────────────────────────────────────────────
+  const localPadrao = locaisEstoque.find(l => l.isPadrao)?.id || ''
+
   const addInsumo = () => {
     const insumos = [...(form.insumos || [])] as AtividadeInsumo[]
-    upd('insumos', [...insumos, { nome: '', unidade: 'L', dosePorHa: 0, total: 0 }])
+    upd('insumos', [...insumos, { insumoId: '', localEstoqueId: localPadrao, nome: '', unidade: 'L', dosePorHa: 0, total: 0 }])
   }
 
   const updateInsumo = (idx: number, field: keyof AtividadeInsumo, val: any) => {
     const insumos = [...(form.insumos || [])] as AtividadeInsumo[]
     const ins = { ...insumos[idx], [field]: val }
+    // Ao escolher um insumo do catálogo, puxa nome e unidade
+    if (field === 'insumoId') {
+      const cat = catalogo.find(c => c.id === val)
+      if (cat) { ins.nome = cat.nome; if (cat.unidade) ins.unidade = cat.unidade }
+    }
     const ha = totalHa((form.talhoes || []) as AtividadeTalhao[])
     if (field === 'dosePorHa') ins.total = Number(val) * ha
     if (field === 'total' && ha > 0) ins.dosePorHa = Number(val) / ha
     insumos[idx] = ins
     upd('insumos', insumos)
+  }
+
+  // Saldo disponível de um insumo num local (para exibição)
+  const saldoDe = (insumoId?: string, localId?: string) => {
+    if (!insumoId || !localId) return null
+    const s = saldos.find(x => x.insumoId === insumoId && x.localId === localId)
+    return s ? s.saldo : 0
   }
 
   const removeInsumo = (idx: number) => {
@@ -263,17 +296,18 @@ export default function AtividadesPage() {
       else        await api.post('/atividades', form)
       closeModal()
       loadAtividades()
+      loadEstoque()
     } catch (e) { setFormError(mensagemErro(e)) } finally { setSaving(false) }
   }
 
   const handleDelete = async (id: string, codigo: number) => {
     if (!confirm(`Excluir atividade ${codigoFmt(codigo)}?`)) return
-    try { await api.delete(`/atividades/${id}`); loadAtividades() }
+    try { await api.delete(`/atividades/${id}`); loadAtividades(); loadEstoque() }
     catch (e) { alert(mensagemErro(e)) }
   }
 
   const handleStatusChange = async (id: string, status: StatusAtividade) => {
-    try { await api.patch(`/atividades/${id}/status`, { status }); loadAtividades() }
+    try { await api.patch(`/atividades/${id}/status`, { status }); loadAtividades(); loadEstoque() }
     catch (e) { alert(mensagemErro(e)) }
   }
 
@@ -636,63 +670,121 @@ export default function AtividadesPage() {
                   {usaInsumos && (
                     <div>
                       <SectionLabel>Insumos</SectionLabel>
+                      <div style={{
+                        display: 'flex', alignItems: 'flex-start', gap: 6,
+                        fontSize: 11, color: 'var(--ink-soft)', marginBottom: 10,
+                        padding: '8px 10px', borderRadius: 6,
+                        backgroundColor: 'var(--brand-subtle)', border: '1px solid var(--brand-border)',
+                      }}>
+                        <Package size={13} style={{ color: 'var(--brand)', flexShrink: 0, marginTop: 1 }} />
+                        <span>
+                          Insumos vinculados ao catálogo com local definido dão <strong>baixa automática</strong> no
+                          estoque quando a atividade for marcada como <strong>Concluída</strong> (e devolvem o saldo se sair de Concluída).
+                        </span>
+                      </div>
+
+                      {catalogo.length === 0 && (
+                        <div style={{ fontSize: 12, color: 'var(--status-amber)', marginBottom: 8 }}>
+                          Nenhum insumo no catálogo de estoque. Cadastre insumos em Estoque para vinculá-los aqui.
+                        </div>
+                      )}
                       {(form.insumos || []).length === 0 && (
                         <div style={{ fontSize: 12, color: 'var(--ink-dim)', marginBottom: 8 }}>
                           Nenhum insumo adicionado.
                         </div>
                       )}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {((form.insumos || []) as AtividadeInsumo[]).map((ins, idx) => (
-                          <div key={idx} style={{
-                            display: 'grid', gridTemplateColumns: '2fr 90px 100px 100px 28px',
-                            gap: 6, alignItems: 'center',
-                          }}>
-                            <input
-                              className="input"
-                              placeholder="Nome do insumo"
-                              value={ins.nome}
-                              onChange={e => updateInsumo(idx, 'nome', e.target.value)}
-                            />
-                            <select
-                              className="input"
-                              value={ins.unidade}
-                              onChange={e => updateInsumo(idx, 'unidade', e.target.value)}
-                            >
-                              {UNIDADES.map(u => <option key={u} value={u}>{u}</option>)}
-                            </select>
-                            <input
-                              className="input"
-                              type="number" min={0} step="any"
-                              placeholder="Dose/ha"
-                              value={ins.dosePorHa || ''}
-                              onChange={e => updateInsumo(idx, 'dosePorHa', Number(e.target.value))}
-                              title="Dose por hectare"
-                            />
-                            <input
-                              className="input"
-                              type="number" min={0} step="any"
-                              placeholder="Total"
-                              value={ins.total || ''}
-                              onChange={e => updateInsumo(idx, 'total', Number(e.target.value))}
-                              title="Total (calculado automaticamente)"
-                            />
-                            <button
-                              onClick={() => removeInsumo(idx)}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--status-red)', padding: 2 }}
-                            >
-                              <X size={14} />
-                            </button>
-                          </div>
-                        ))}
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {((form.insumos || []) as AtividadeInsumo[]).map((ins, idx) => {
+                          const saldo = saldoDe(ins.insumoId, ins.localEstoqueId)
+                          const suficiente = saldo == null || saldo >= Number(ins.total || 0)
+                          return (
+                            <div key={idx} style={{
+                              padding: 10, borderRadius: 8,
+                              border: '1px solid var(--line)', backgroundColor: 'var(--fill)',
+                            }}>
+                              <div style={{
+                                display: 'grid', gridTemplateColumns: '2fr 1.4fr 28px',
+                                gap: 6, alignItems: 'center',
+                              }}>
+                                <select
+                                  className="input"
+                                  value={ins.insumoId || ''}
+                                  onChange={e => updateInsumo(idx, 'insumoId', e.target.value)}
+                                >
+                                  <option value="">Selecione o insumo…</option>
+                                  {catalogo.filter(c => c.status !== 'inativo').map(c => (
+                                    <option key={c.id} value={c.id}>{c.nome}{c.unidade ? ` (${c.unidade})` : ''}</option>
+                                  ))}
+                                </select>
+                                <select
+                                  className="input"
+                                  value={ins.localEstoqueId || ''}
+                                  onChange={e => updateInsumo(idx, 'localEstoqueId', e.target.value)}
+                                  title="Local de estoque para a baixa"
+                                >
+                                  <option value="">Local de baixa…</option>
+                                  {locaisEstoque.map(l => (
+                                    <option key={l.id} value={l.id}>{l.nome}{l.isPadrao ? ' ★' : ''}</option>
+                                  ))}
+                                </select>
+                                <button
+                                  onClick={() => removeInsumo(idx)}
+                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--status-red)', padding: 2 }}
+                                >
+                                  <X size={14} />
+                                </button>
+                              </div>
+
+                              <div style={{
+                                display: 'grid', gridTemplateColumns: '90px 1fr 1fr', gap: 6,
+                                alignItems: 'end', marginTop: 6,
+                              }}>
+                                <div>
+                                  <label style={{ fontSize: 10, color: 'var(--ink-dim)' }}>Unidade</label>
+                                  <select
+                                    className="input"
+                                    value={ins.unidade}
+                                    onChange={e => updateInsumo(idx, 'unidade', e.target.value)}
+                                  >
+                                    {UNIDADES.map(u => <option key={u} value={u}>{u}</option>)}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: 10, color: 'var(--ink-dim)' }}>Dose/ha</label>
+                                  <input
+                                    className="input" type="number" min={0} step="any" placeholder="0"
+                                    value={ins.dosePorHa || ''}
+                                    onChange={e => updateInsumo(idx, 'dosePorHa', Number(e.target.value))}
+                                  />
+                                </div>
+                                <div>
+                                  <label style={{ fontSize: 10, color: 'var(--ink-dim)' }}>Total (baixa)</label>
+                                  <input
+                                    className="input" type="number" min={0} step="any" placeholder="0"
+                                    value={ins.total || ''}
+                                    onChange={e => updateInsumo(idx, 'total', Number(e.target.value))}
+                                  />
+                                </div>
+                              </div>
+
+                              {ins.insumoId && ins.localEstoqueId && (
+                                <div style={{
+                                  fontSize: 11, marginTop: 6,
+                                  color: suficiente ? 'var(--ink-dim)' : 'var(--status-amber)',
+                                  display: 'flex', alignItems: 'center', gap: 4,
+                                }}>
+                                  {!suficiente && <AlertCircle size={12} />}
+                                  Saldo disponível no local: <strong>{(saldo ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 4 })} {ins.unidade}</strong>
+                                  {!suficiente && ` — baixa de ${Number(ins.total).toLocaleString('pt-BR')} deixará o saldo negativo (inconsistente)`}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
                       </div>
-                      {((form.insumos || []) as AtividadeInsumo[]).length > 0 && (
-                        <div style={{ fontSize: 10, color: 'var(--ink-dim)', marginTop: 2, display: 'flex', gap: 16, justifyContent: 'flex-end', paddingRight: 34 }}>
-                          <span>Nome</span><span style={{ width: 90, textAlign: 'center' }}>Unidade</span>
-                          <span style={{ width: 100, textAlign: 'center' }}>Dose/ha</span>
-                          <span style={{ width: 100, textAlign: 'center' }}>Total</span>
-                        </div>
-                      )}
-                      <button className="btn-secondary" style={{ marginTop: 8 }} onClick={addInsumo}>
+
+                      <button className="btn-secondary" style={{ marginTop: 10 }} onClick={addInsumo}>
                         <Plus size={13} /> Incluir insumo
                       </button>
                     </div>
