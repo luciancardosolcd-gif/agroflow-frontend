@@ -49,7 +49,7 @@ export default function AbastecimentosTab() {
     setForm({
       tanqueId: '', maquinarioId: '', operadorId: '',
       data: hojeLocal(),
-      litros: '', precoLitro: '', tipoMedidor: 'horimetro', medidor: '', observacao: '',
+      litros: '', tipoMedidor: 'horimetro', medidor: '', observacao: '',
     })
     setError(''); setShowModal(true)
   }
@@ -69,7 +69,7 @@ export default function AbastecimentosTab() {
         operadorNome: operador?.nome || null,
         data: form.data,
         litros: Number(form.litros),
-        precoLitro: form.precoLitro !== '' ? Number(form.precoLitro) : null,
+        // Custo não é mais digitado — o backend deriva do custo médio das entradas do tanque.
         tipoMedidor: form.tipoMedidor,
         medidor: form.medidor !== '' ? Number(form.medidor) : null,
         observacao: form.observacao || null,
@@ -135,6 +135,7 @@ export default function AbastecimentosTab() {
                   <th>Litros</th>
                   <th>Medidor</th>
                   <th>Consumo</th>
+                  <th>Custo</th>
                   <th>Tanque</th>
                   {canDelete && <th className="text-right">Ações</th>}
                 </tr>
@@ -155,6 +156,7 @@ export default function AbastecimentosTab() {
                           <span className="text-yellow-400 font-medium">{Number(i.consumo).toLocaleString('pt-BR')} L/{unidade}</span>
                         ) : <span className="text-ink-dim">—</span>}
                       </td>
+                      <td className="text-ink-soft">{i.valorTotal != null ? `R$ ${Number(i.valorTotal).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—'}</td>
                       <td className="text-ink-soft">{tq?.nome || '—'}</td>
                       {canDelete && (
                         <td>
@@ -225,16 +227,29 @@ export default function AbastecimentosTab() {
                   <label className="label">Leitura do medidor</label>
                   <input type="number" min="0" value={form.medidor || ''} onChange={e => { setForm({ ...form, medidor: e.target.value }); if (error) setError('') }} className="input" placeholder={form.tipoMedidor === 'hodometro' ? 'km atual' : 'horas atuais'} />
                 </div>
-                <div>
-                  <label className="label">Preço por litro</label>
-                  <input type="number" step="0.01" value={form.precoLitro || ''} onChange={e => setForm({ ...form, precoLitro: e.target.value })} className="input" placeholder="R$" />
-                </div>
               </div>
+              {tanqueSel && (
+                <div className="rounded-lg border border-brand-border bg-brand-subtle px-3 py-2 text-sm">
+                  {tanqueSel.custoMedio != null ? (
+                    <>
+                      Custo estimado:{' '}
+                      <strong>
+                        R$ {(Number(form.litros || 0) * Number(tanqueSel.custoMedio)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </strong>{' '}
+                      <span className="text-ink-dim">
+                        ({Number(form.litros || 0).toLocaleString('pt-BR')} L × R$ {Number(tanqueSel.custoMedio).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}/L)
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-ink-dim">Este tanque ainda não tem entradas com preço — o custo ficará em branco. Registre uma entrada com preço na aba Entradas.</span>
+                  )}
+                </div>
+              )}
               <div>
                 <label className="label">Observação</label>
                 <input value={form.observacao || ''} onChange={e => setForm({ ...form, observacao: e.target.value })} className="input" placeholder="Opcional" />
               </div>
-              <p className="text-ink-dim text-xs">O consumo (L/{form.tipoMedidor === 'hodometro' ? 'km' : 'h'}) é calculado automaticamente a partir da leitura do abastecimento anterior desta máquina.</p>
+              <p className="text-ink-dim text-xs">O custo é calculado automaticamente pelo preço médio das entradas do tanque. O consumo (L/{form.tipoMedidor === 'hodometro' ? 'km' : 'h'}) vem da leitura do abastecimento anterior desta máquina.</p>
             </div>
             <div className="modal-footer">
               <button onClick={() => setShowModal(false)} className="btn-secondary flex-1 justify-center">Cancelar</button>

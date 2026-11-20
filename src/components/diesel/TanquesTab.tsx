@@ -25,16 +25,31 @@ export default function TanquesTab() {
   const canEdit = isAdmin || perm.editar === true
   const canDelete = isAdmin || perm.deletar === true
 
+  const [combustiveis, setCombustiveis] = useState<Record<string, any>[]>([])
+
   const load = async () => {
     setLoading(true)
-    try { const { data } = await api.get('/tanques-diesel'); setItems(Array.isArray(data) ? data : []) }
-    catch { setItems([]) } finally { setLoading(false) }
+    try {
+      const [tq, cb] = await Promise.all([api.get('/tanques-diesel'), api.get('/combustiveis').catch(() => ({ data: [] }))])
+      setItems(Array.isArray(tq.data) ? tq.data : [])
+      setCombustiveis(Array.isArray(cb.data) ? cb.data : [])
+    } catch { setItems([]) } finally { setLoading(false) }
   }
   useEffect(() => { load() }, [])
 
+  const addCombustivel = async () => {
+    const nome = prompt('Nome do novo combustível:')
+    if (!nome?.trim()) return
+    try {
+      const { data } = await api.post('/combustiveis', { nome: nome.trim() })
+      setCombustiveis(c => [...c, data].sort((a, b) => a.nome.localeCompare(b.nome)))
+      setForm(f => ({ ...f, combustivelId: data.id }))
+    } catch (e) { alert('Não foi possível criar o combustível') }
+  }
+
   const openCreate = () => {
     setEditing(null)
-    setForm({ status: 'ativo', saldoAtual: '0' })
+    setForm({ status: 'ativo', saldoAtual: '0', combustivelId: '' })
     setError(''); setShowModal(true)
   }
   const openEdit = (item: Record<string, any>) => {
@@ -42,6 +57,7 @@ export default function TanquesTab() {
     setForm({
       nome: item.nome, capacidade: item.capacidade ?? '', localizacao: item.localizacao || '',
       estoqueMinimo: item.estoqueMinimo ?? '', status: item.status || 'ativo',
+      combustivelId: item.combustivelId || '',
     })
     setError(''); setShowModal(true)
   }
@@ -58,12 +74,15 @@ export default function TanquesTab() {
     }
     setSaving(true); setError('')
     try {
+      const comb = combustiveis.find(c => c.id === form.combustivelId)
       const payload: Record<string, any> = {
         nome: form.nome,
         capacidade: form.capacidade !== '' ? Number(form.capacidade) : null,
         localizacao: form.localizacao || null,
         estoqueMinimo: form.estoqueMinimo !== '' ? Number(form.estoqueMinimo) : null,
         status: form.status,
+        combustivelId: form.combustivelId || null,
+        combustivelNome: comb?.nome || null,
       }
       if (editing) await api.put(`/tanques-diesel/${editing.id}`, payload)
       else await api.post('/tanques-diesel', { ...payload, saldoAtual: Number(form.saldoAtual) || 0 })
@@ -131,7 +150,9 @@ export default function TanquesTab() {
                   <Fuel className="w-5 h-5 text-yellow-400" />
                   <div>
                     <h3 className="text-ink font-semibold">{t.nome}</h3>
-                    {t.localizacao && <p className="text-ink-dim text-xs">{t.localizacao}</p>}
+                    <p className="text-ink-dim text-xs">
+                      {t.combustivelNome || 'Sem combustível'}{t.localizacao ? ` · ${t.localizacao}` : ''}
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-1">
@@ -154,6 +175,9 @@ export default function TanquesTab() {
                 {nivelBaixo(t) && (
                   <p className="text-red-400 text-xs mt-1 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Nível baixo</p>
                 )}
+                {t.custoMedio != null && (
+                  <p className="text-ink-dim text-xs mt-1">Custo médio: R$ {Number(t.custoMedio).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}/L</p>
+                )}
               </div>
             </div>
           ))}
@@ -172,6 +196,16 @@ export default function TanquesTab() {
               <div>
                 <label className="label">Nome *</label>
                 <input value={form.nome || ''} onChange={e => { setForm({ ...form, nome: e.target.value }); if (error) setError('') }} className="input" placeholder="Ex: Comboio sede" />
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="label">Combustível</label>
+                  <button type="button" onClick={addCombustivel} className="text-xs text-brand hover:underline">+ Adicionar</button>
+                </div>
+                <select value={form.combustivelId || ''} onChange={e => setForm({ ...form, combustivelId: e.target.value })} className="input">
+                  <option value="">Selecione...</option>
+                  {combustiveis.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>

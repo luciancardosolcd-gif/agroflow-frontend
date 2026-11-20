@@ -114,6 +114,7 @@ export default function PatrimonioPage() {
   // Eventos
   const [manutencoes, setManutencoes] = useState<Manutencao[]>([])
   const [alertas, setAlertas] = useState<Alerta[]>([])
+  const [abastecimentos, setAbastecimentos] = useState<any[]>([])
   const [catalogo, setCatalogo] = useState<InsumoCat[]>([])
   const [locais, setLocais] = useState<LocalEstoque[]>([])
   const [safras, setSafras] = useState<SafraRef[]>([])
@@ -140,12 +141,14 @@ export default function PatrimonioPage() {
   }, [mostrarArquivados])
 
   const loadEventos = useCallback(async () => {
-    const [m, a] = await Promise.all([
+    const [m, a, ab] = await Promise.all([
       api.get('/patrimonios/manutencoes/lista').catch(() => ({ data: [] })),
       api.get('/patrimonios/alertas/lista').catch(() => ({ data: [] })),
+      api.get('/abastecimentos').catch(() => ({ data: [] })),
     ])
     setManutencoes(Array.isArray(m.data) ? m.data : [])
     setAlertas(Array.isArray(a.data) ? a.data : [])
+    setAbastecimentos(Array.isArray(ab.data) ? ab.data : [])
   }, [])
 
   const loadRefs = useCallback(() => {
@@ -334,8 +337,14 @@ export default function PatrimonioPage() {
   const manutVisiveis = filtrarPorSel ? manutencoes.filter(m => m.patrimonioId === selId) : manutencoes
   const alertasVisiveis = filtrarPorSel ? alertas.filter(a => a.patrimonioId === selId) : alertas
 
-  // Custos do período (simplificado: soma manutenções visíveis)
+  // Abastecimentos visíveis (maquinarioId = id do patrimônio)
+  const abastVisiveis = filtrarPorSel ? abastecimentos.filter(a => a.maquinarioId === selId) : abastecimentos
+  const litrosAbastecidos = abastVisiveis.reduce((acc, a) => acc + Number(a.litros || 0), 0)
+  const custoAbastecimentos = abastVisiveis.reduce((acc, a) => acc + Number(a.valorTotal || 0), 0)
+
+  // Custos do período (soma manutenções + abastecimentos visíveis)
   const custoManutencoes = manutVisiveis.reduce((acc, m) => acc + Number(m.custoTotal || 0), 0)
+  const custoTotalPeriodo = custoManutencoes + custoAbastecimentos
 
   const tipoForm = form.tipo as TipoPatrimonio
   const usaOdometro = tipoForm === 'VEICULO'
@@ -587,18 +596,22 @@ export default function PatrimonioPage() {
           {/* ── Aba Custos ────────────────────────────────────────────────── */}
           {aba === 'custos' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+                <div className="card" style={{ padding: '14px 16px' }}>
+                  <div className="stat-value" style={{ color: 'var(--status-amber)' }}>{fmtNum(litrosAbastecidos, 0)} L</div>
+                  <div className="stat-label">Abastecidos · {fmtBrl(custoAbastecimentos)}</div>
+                </div>
                 <div className="card" style={{ padding: '14px 16px' }}>
                   <div className="stat-value">{fmtBrl(custoManutencoes)}</div>
                   <div className="stat-label">Gastos em manutenções</div>
                 </div>
                 <div className="card" style={{ padding: '14px 16px' }}>
-                  <div className="stat-value">{manutVisiveis.length}</div>
-                  <div className="stat-label">Manutenções no total</div>
+                  <div className="stat-value" style={{ color: 'var(--brand)' }}>{fmtBrl(custoTotalPeriodo)}</div>
+                  <div className="stat-label">Custos totais</div>
                 </div>
               </div>
               <div style={{ fontSize: 12, color: 'var(--ink-dim)' }}>
-                Abastecimentos entram no cálculo de custos quando a tela de Diesel for integrada ao patrimônio (próxima etapa).
+                {filtrarPorSel ? 'Valores do bem selecionado.' : 'Soma de todos os bens.'} Abastecimentos vêm da aba Diesel (custo pelo preço médio das entradas); manutenções, dos itens consumidos.
               </div>
             </div>
           )}
