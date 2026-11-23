@@ -11,6 +11,7 @@ const brl = (v: any) => v == null ? '—' : Number(v).toLocaleString('pt-BR', { 
 export default function EntradasTab() {
   const [items, setItems] = useState<Record<string, any>[]>([])
   const [tanques, setTanques] = useState<Record<string, any>[]>([])
+  const [fornecedores, setFornecedores] = useState<Record<string, any>[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState<Record<string, any>>({})
@@ -30,15 +31,18 @@ export default function EntradasTab() {
   const load = async () => {
     setLoading(true)
     try {
-      const [compras, tq] = await Promise.all([api.get('/compras-diesel'), api.get('/tanques-diesel')])
+      const [compras, tq, forn] = await Promise.all([
+        api.get('/compras-diesel'), api.get('/tanques-diesel'), api.get('/fornecedores').catch(() => ({ data: [] })),
+      ])
       setItems(Array.isArray(compras.data) ? compras.data : [])
       setTanques((Array.isArray(tq.data) ? tq.data : []).filter((t: any) => t.status === 'ativo'))
+      setFornecedores(Array.isArray(forn.data) ? forn.data : [])
     } catch { setItems([]) } finally { setLoading(false) }
   }
   useEffect(() => { load() }, [])
 
   const openCreate = () => {
-    setForm({ tanqueId: '', data: hojeLocal(), litros: '', precoLitro: '', fornecedor: '', notaFiscal: '' })
+    setForm({ tanqueId: '', data: hojeLocal(), litros: '', precoLitro: '', fornecedorId: '', notaFiscal: '' })
     setError(''); setShowModal(true)
   }
 
@@ -49,12 +53,14 @@ export default function EntradasTab() {
     if (!form.litros || Number(form.litros) <= 0) { setError('Informe os litros'); return }
     setSaving(true); setError('')
     try {
+      const forn = fornecedores.find(f => f.id === form.fornecedorId)
       await api.post('/compras-diesel', {
         tanqueId: form.tanqueId,
         data: form.data,
         litros: Number(form.litros),
         precoLitro: form.precoLitro !== '' ? Number(form.precoLitro) : null,
-        fornecedor: form.fornecedor || null,
+        fornecedorId: form.fornecedorId || null,
+        fornecedorNome: forn?.nome || null,
         notaFiscal: form.notaFiscal || null,
         observacao: form.observacao || null,
       })
@@ -169,7 +175,10 @@ export default function EntradasTab() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label">Fornecedor</label>
-                  <input value={form.fornecedor || ''} onChange={e => setForm({ ...form, fornecedor: e.target.value })} className="input" />
+                  <select value={form.fornecedorId || ''} onChange={e => setForm({ ...form, fornecedorId: e.target.value })} className="input">
+                    <option value="">Selecione...</option>
+                    {fornecedores.filter(f => f.status !== 'inativo').map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label className="label">Nota fiscal</label>

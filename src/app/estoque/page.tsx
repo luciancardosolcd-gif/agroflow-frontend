@@ -6,7 +6,7 @@ import { formatarData } from '@/lib/dates'
 import {
   Plus, RefreshCw, Package, X, AlertTriangle,
   ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Sliders,
-  MapPin, History, LayoutList,
+  MapPin, History, LayoutList, Factory,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -21,6 +21,7 @@ interface Movimentacao {
   id: string; tipo: TipoMov; data: string; quantidade: number
   valorUnitario?: number; valorTotal?: number; notas?: string
   insumoId: string; localOrigemId?: string; localDestinoId?: string
+  fornecedorId?: string; fornecedorNome?: string
   insumo?: Insumo; localOrigem?: Local; localDestino?: Local
 }
 
@@ -63,6 +64,7 @@ export default function EstoquePage() {
   // dados
   const [insumos, setInsumos]   = useState<Insumo[]>([])
   const [locais, setLocais]     = useState<Local[]>([])
+  const [fornecedores, setFornecedores] = useState<{ id: string; nome: string; status?: string }[]>([])
   const [saldos, setSaldos]     = useState<Saldo[]>([])
   const [movs, setMovs]         = useState<Movimentacao[]>([])
   const [histMovs, setHistMovs] = useState<(Movimentacao & { delta: number; saldoApos: number })[]>([])
@@ -100,12 +102,14 @@ export default function EstoquePage() {
   // ── Carregamento ──────────────────────────────────────────────────────────
 
   const loadBase = useCallback(async () => {
-    const [ins, locs] = await Promise.all([
+    const [ins, locs, forn] = await Promise.all([
       api.get('/estoque').catch(() => ({ data: [] })),
       api.get('/estoque/locais/lista').catch(() => ({ data: [] })),
+      api.get('/fornecedores').catch(() => ({ data: [] })),
     ])
     setInsumos(Array.isArray(ins.data) ? ins.data : [])
     setLocais(Array.isArray(locs.data) ? locs.data : [])
+    setFornecedores(Array.isArray(forn.data) ? forn.data : [])
   }, [])
 
   const loadSaldos = useCallback(async () => {
@@ -182,7 +186,9 @@ export default function EstoquePage() {
   const saveMov = async () => {
     setSaving(true); setErr('')
     try {
-      await api.post('/estoque/movimentacoes', form)
+      const forn = fornecedores.find(f => f.id === form.fornecedorId)
+      const payload = { ...form, fornecedorNome: form.tipo === 'ENTRADA' ? (forn?.nome || null) : null, fornecedorId: form.tipo === 'ENTRADA' ? (form.fornecedorId || null) : null }
+      await api.post('/estoque/movimentacoes', payload)
       setShowMovModal(false)
       loadSaldos()
       if (aba === 'movimentacoes') loadMovs()
@@ -532,7 +538,12 @@ export default function EstoquePage() {
                           </span>
                         </td>
                         <td style={{ fontWeight: 500 }}>{m.insumo?.nome ?? '—'}</td>
-                        <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>{m.localOrigem?.nome ?? '—'}</td>
+                        <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>
+                          {m.localOrigem?.nome
+                            ?? (m.tipo === 'ENTRADA' && m.fornecedorNome
+                              ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Factory size={11} />{m.fornecedorNome}</span>
+                              : '—')}
+                        </td>
                         <td style={{ fontSize: 12, color: 'var(--ink-soft)' }}>{m.localDestino?.nome ?? '—'}</td>
                         <td style={{ textAlign: 'right', fontWeight: 500, whiteSpace: 'nowrap' }}>
                           {fmtQtd(m.quantidade, m.insumo?.unidade)}
@@ -694,6 +705,16 @@ export default function EstoquePage() {
                   <select className="input" value={form.localDestinoId || ''} onChange={e => upd('localDestinoId', e.target.value)}>
                     <option value="">Selecione...</option>
                     {locaisAtivos.map(l => <option key={l.id} value={l.id}>{l.nome}</option>)}
+                  </select>
+                </div>
+              )}
+
+              {movTipo === 'ENTRADA' && (
+                <div>
+                  <label className="label">Fornecedor</label>
+                  <select className="input" value={form.fornecedorId || ''} onChange={e => upd('fornecedorId', e.target.value)}>
+                    <option value="">Sem fornecedor</option>
+                    {fornecedores.filter(f => f.status !== 'inativo').map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
                   </select>
                 </div>
               )}
