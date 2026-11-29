@@ -23,7 +23,7 @@ interface CategoriaSeletorProps {
   tipoFiltro?: 'receita' | 'despesa';
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://agroflow-backend-production-02124b4b.up.railway.app';
 
 export default function CategoriaSeletor({
   token,

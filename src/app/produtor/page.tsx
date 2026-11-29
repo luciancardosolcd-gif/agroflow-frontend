@@ -22,25 +22,21 @@ export default function PainelProdutorPage() {
 
   return (
     <div className="space-y-6">
-
-      {/* ── Header ── */}
       <div>
-        <h1 className="font-display text-3xl text-green-100 flex items-center gap-3">
-          <Tractor className="w-8 h-8 text-yellow-400" />
+        <h1 className="font-display text-3xl flex items-center gap-3" style={{ color: 'var(--ink)' }}>
+          <Tractor className="w-8 h-8" style={{ color: 'var(--status-amber)' }} />
           Painel do Produtor
         </h1>
-        <p className="text-green-600 mt-1">Visão consolidada da produção agrícola</p>
+        <p className="mt-1" style={{ color: 'var(--ink-soft)' }}>Visão consolidada da produção agrícola</p>
       </div>
 
-      {/* ── Espaço livre para futuras funcionalidades ── */}
-      <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-10 flex flex-col items-center justify-center gap-3 min-h-[300px]">
-        <Tractor className="w-12 h-12 text-yellow-400/40" />
-        <p className="text-gray-500 text-sm font-medium">Novas funcionalidades em breve</p>
-        <p className="text-gray-600 text-xs text-center max-w-xs">
+      <div className="card flex flex-col items-center justify-center gap-3 min-h-[300px]" style={{ padding: 40 }}>
+        <Tractor className="w-12 h-12 opacity-30" style={{ color: 'var(--status-amber)' }} />
+        <p className="text-sm font-medium" style={{ color: 'var(--ink-dim)' }}>Novas funcionalidades em breve</p>
+        <p className="text-xs text-center max-w-xs" style={{ color: 'var(--ink-dim)' }}>
           Este painel está disponível para você adicionar módulos agrícolas personalizados
         </p>
       </div>
-
     </div>
   )
 }

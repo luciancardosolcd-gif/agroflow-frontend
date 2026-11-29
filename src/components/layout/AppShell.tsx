@@ -24,15 +24,16 @@ export default function AppShell({ children, headerStart, subSidebar }: AppShell
   }, [router])
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--canvas)' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--page-bg)' }}>
       <Sidebar />
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
 
         {/* Header */}
-        <header style={{
+        <header className="app-header" style={{
           height: 'var(--header-height)',
-          backgroundColor: 'var(--surface)',
-          borderBottom: '1px solid var(--line)',
+          background: 'var(--header-bg)',
+          borderBottom: '1px solid var(--header-border)',
+          boxShadow: 'var(--header-shadow)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -70,13 +71,13 @@ export default function AppShell({ children, headerStart, subSidebar }: AppShell
                 gap: 8,
                 marginLeft: 4,
                 paddingLeft: 10,
-                borderLeft: '1px solid var(--line)',
+                borderLeft: '1px solid var(--header-divider)',
               }}>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)', lineHeight: 1.3 }}>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--header-fg)', lineHeight: 1.3 }}>
                     {user.nome.split(' ')[0]}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--ink-dim)', textTransform: 'capitalize' }}>
+                  <div style={{ fontSize: 11, color: 'var(--header-fg-dim)', textTransform: 'capitalize' }}>
                     {user.perfil}
                   </div>
                 </div>

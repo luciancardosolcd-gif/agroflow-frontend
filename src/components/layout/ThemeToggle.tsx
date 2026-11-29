@@ -29,27 +29,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggle}
       title={dark ? 'Modo claro' : 'Modo escuro'}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 32, height: 32,
-        backgroundColor: 'var(--fill)',
-        border: '1px solid var(--line)',
-        borderRadius: 6,
-        color: 'var(--ink-soft)',
-        cursor: 'pointer',
-        flexShrink: 0,
-        transition: 'background-color 120ms, color 120ms',
-      }}
-      onMouseEnter={e => {
-        const el = e.currentTarget as HTMLButtonElement
-        el.style.backgroundColor = 'var(--fill-hover)'
-        el.style.color = 'var(--ink)'
-      }}
-      onMouseLeave={e => {
-        const el = e.currentTarget as HTMLButtonElement
-        el.style.backgroundColor = 'var(--fill)'
-        el.style.color = 'var(--ink-soft)'
-      }}
+      className="btn-icon"
     >
       {dark ? <Sun size={14} /> : <Moon size={14} />}
     </button>

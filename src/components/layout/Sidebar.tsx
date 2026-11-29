@@ -85,7 +85,7 @@ export default function Sidebar() {
       if (!jaTemPermissoes) {
         const token = Cookies.get('accessToken')
         if (parsed.id && token) {
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/${parsed.id}`, {
+          fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://agroflow-backend-production-02124b4b.up.railway.app'}/users/${parsed.id}`, {
             headers: { Authorization: `Bearer ${token}` }
           })
             .then(r => r.json())
@@ -126,8 +126,8 @@ export default function Sidebar() {
       style={{
         width: 'var(--sidebar-width)',
         minHeight: '100vh',
-        backgroundColor: 'var(--surface)',
-        borderRight: '1px solid var(--line)',
+        background: 'var(--sidebar-bg)',
+        borderRight: '1px solid var(--sidebar-border)',
         display: 'flex',
         flexDirection: 'column',
         flexShrink: 0,
@@ -143,7 +143,7 @@ export default function Sidebar() {
         display: 'flex',
         alignItems: 'center',
         padding: '0 16px',
-        borderBottom: '1px solid var(--line)',
+        borderBottom: '1px solid var(--sidebar-border)',
         flexShrink: 0,
       }}>
         <LogoMark />
@@ -193,7 +193,7 @@ export default function Sidebar() {
                       onMouseEnter={e => {
                         if (!anyActive) {
                           const el = e.currentTarget as HTMLAnchorElement
-                          el.style.backgroundColor = 'var(--fill)'
+                          el.style.backgroundColor = 'var(--sidebar-hover)'
                           el.style.color = 'var(--ink)'
                         }
                       }}
@@ -245,7 +245,7 @@ export default function Sidebar() {
                               onMouseEnter={e => {
                                 if (!ca) {
                                   const el = e.currentTarget as HTMLAnchorElement
-                                  el.style.backgroundColor = 'var(--fill)'
+                                  el.style.backgroundColor = 'var(--sidebar-hover)'
                                   el.style.color = 'var(--ink-soft)'
                                 }
                               }}
@@ -273,7 +273,7 @@ export default function Sidebar() {
       </nav>
 
       {/* User + Logout */}
-      <div style={{ borderTop: '1px solid var(--line)', padding: 8, flexShrink: 0 }}>
+      <div style={{ borderTop: '1px solid var(--sidebar-border)', padding: 8, flexShrink: 0 }}>
         {nome && (
           <div style={{
             display: 'flex',

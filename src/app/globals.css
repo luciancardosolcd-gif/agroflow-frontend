@@ -40,6 +40,42 @@
   --status-orange:     #ea580c;
   --status-orange-bg:  rgba(234, 88, 12, .08);
 
+  /* Page background (gradiente verde claro) */
+  --page-bg: linear-gradient(180deg, #e3f2e8 0%, #eef7f0 60%, #f4faf5 100%);
+
+  /* Topbar (header) */
+  --header-bg:                linear-gradient(90deg, #14532d 0%, #15803d 55%, #16a34a 100%);
+  --header-fg:                #f0fdf4;
+  --header-fg-dim:            rgba(240, 253, 244, .72);
+  --header-border:            transparent;
+  --header-shadow:            0 2px 12px rgba(21, 128, 61, .25);
+  --header-divider:           rgba(255, 255, 255, .22);
+  --header-control-bg:        rgba(255, 255, 255, .16);
+  --header-control-bg-hover:  rgba(255, 255, 255, .26);
+  --header-control-border:    rgba(255, 255, 255, .30);
+  --header-control-fg:        #f0fdf4;
+
+  /* Sidebar */
+  --sidebar-bg:     linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+  --sidebar-border: #bbf7d0;
+  --sidebar-hover:  rgba(22, 163, 74, .12);
+
+  /* Card (faixa superior verde + sombra) */
+  --card-border:    #bbf7d0;
+  --card-top-width: 3px;
+  --card-top-color: #16a34a;
+  --card-radius:    12px;
+  --card-shadow:    0 4px 14px rgba(21, 128, 61, .10);
+
+  /* Tiles / mini-cards internos */
+  --tile-bg:     #f0fdf4;
+  --tile-border: #bbf7d0;
+
+  /* Badge neutra ("Em breve") */
+  --badge-neutral-bg:     #dcfce7;
+  --badge-neutral-fg:     #166534;
+  --badge-neutral-border: #86efac;
+
   --sidebar-width: 240px;
   --header-height: 56px;
 }
@@ -79,6 +115,37 @@
   --status-purple-bg:  rgba(167, 139, 250, .10);
   --status-orange:     #fb923c;
   --status-orange-bg:  rgba(251, 146, 60, .10);
+
+  /* Dark mantém o visual atual — não redesenhado ainda */
+  --page-bg: #0c0c10;
+
+  --header-bg:                #131318;
+  --header-fg:                #f0f0f6;
+  --header-fg-dim:            #60606c;
+  --header-border:            #282832;
+  --header-shadow:            none;
+  --header-divider:           #282832;
+  --header-control-bg:        #1e1e28;
+  --header-control-bg-hover:  #26262e;
+  --header-control-border:    #282832;
+  --header-control-fg:        #9898a8;
+
+  --sidebar-bg:     #131318;
+  --sidebar-border: #282832;
+  --sidebar-hover:  #1e1e28;
+
+  --card-border:    #282832;
+  --card-top-width: 1px;
+  --card-top-color: #282832;
+  --card-radius:    10px;
+  --card-shadow:    none;
+
+  --tile-bg:     #1e1e28;
+  --tile-border: #282832;
+
+  --badge-neutral-bg:     #1e1e28;
+  --badge-neutral-fg:     #9898a8;
+  --badge-neutral-border: #282832;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -135,8 +202,10 @@
   /* ── Card ───────────────────────────────────────────────── */
   .card {
     background-color: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    border-top: var(--card-top-width) solid var(--card-top-color);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
     padding: 20px;
   }
 
@@ -283,9 +352,9 @@
   .badge-orange  { @apply badge; background-color: var(--status-orange-bg); color: var(--status-orange); }
   .badge-neutral {
     @apply badge;
-    background-color: var(--fill);
-    color: var(--ink-soft);
-    border: 1px solid var(--line);
+    background-color: var(--badge-neutral-bg);
+    color: var(--badge-neutral-fg);
+    border: 1px solid var(--badge-neutral-border);
   }
   .badge-ativo   { @apply badge-green; }
   .badge-inativo { @apply badge-red; }
@@ -421,6 +490,35 @@
     color: var(--ink-soft);
     margin-top: 2px;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOPBAR (header) — controles sobre o fundo verde no light
+   (dirigido por tokens; no dark os tokens = valores atuais)
+   ═══════════════════════════════════════════════════════════ */
+.app-header .search-bar,
+.app-header .btn-icon {
+  background: var(--header-control-bg);
+  border-color: var(--header-control-border);
+  color: var(--header-control-fg);
+}
+.app-header .btn-icon:hover {
+  background: var(--header-control-bg-hover);
+  border-color: var(--header-control-border);
+  color: var(--header-fg);
+}
+.app-header .btn-icon svg { color: var(--header-control-fg); }
+.app-header .search-bar svg { color: var(--header-fg-dim); }
+.app-header .search-bar input { color: var(--header-fg); }
+.app-header .search-bar input::placeholder { color: var(--header-fg-dim); }
+
+/* ═══════════════════════════════════════════════════════════
+   TILE — mini-card interno (cotações, clima, ícones de KPI)
+   ═══════════════════════════════════════════════════════════ */
+.tile {
+  background-color: var(--tile-bg);
+  border: 1px solid var(--tile-border);
+  border-radius: 10px;
 }
 
 /* ═══════════════════════════════════════════════════════════

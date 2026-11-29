@@ -6,7 +6,7 @@ import { ArrowLeft, Save, Leaf, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
 
-const API = process.env.NEXT_PUBLIC_API_URL || '';
+const API = process.env.NEXT_PUBLIC_API_URL || 'https://agroflow-backend-production-02124b4b.up.railway.app';
 
 const SEGMENTOS = [
   'Herbicida','Fungicida','Inseticida','Fertilizante','Adjuvante',
@@ -15,8 +15,6 @@ const SEGMENTOS = [
 const UNIDADES_CONC = ['g/L','g/Kg','SC','WG','EC','SL','OD','FS','Outros'];
 const UNIDADES_VOL = ['Litro','Kg','mL','g'];
 const PRAZOS = ['À Vista','30 dias','60 dias','90 dias','120 dias','Prazo Soja','Personalizado'];
-
-const inputCls = 'bg-gray-800/60 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition w-full';
 
 export default function EditarCotacaoPage() {
   const router = useRouter();
@@ -106,148 +104,168 @@ export default function EditarCotacaoPage() {
   }
 
   if (loading) return (
-    <div className="min-h-screen bg-[#0a0f0a] flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+    <div className="loading-center" style={{ minHeight: 300 }}>
+      <div className="spinner" />
     </div>
   );
 
   if (!form) return (
-    <div className="min-h-screen bg-[#0a0f0a] flex items-center justify-center text-red-400">{erro || 'Cotação não encontrada.'}</div>
+    <div className="empty-state" style={{ minHeight: 300 }}>
+      <p style={{ color: 'var(--status-red)' }}>{erro || 'Cotação não encontrada.'}</p>
+    </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0f0a] text-white p-4 md:p-6">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/produtor/cotacoes-insumos" className="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition">
-              <ArrowLeft size={16} />
-            </Link>
-            <div>
-              <h1 className="text-xl font-bold flex items-center gap-2">
-                <Leaf size={20} className="text-green-400" /> Editar Cotação
-              </h1>
-              <p className="text-xs text-gray-400 mt-0.5">Atualize os dados da cotação</p>
-            </div>
+    <div className="space-y-6">
+
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link href="/produtor/cotacoes-insumos" className="btn-icon">
+            <ArrowLeft size={16} />
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--ink)' }}>
+              <Leaf size={20} style={{ color: 'var(--brand)' }} /> Editar Cotação
+            </h1>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--ink-dim)' }}>Atualize os dados da cotação</p>
           </div>
-          <button onClick={excluir} disabled={deleting}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-900/30 border border-red-700/40 text-red-400 hover:bg-red-900/50 text-sm transition disabled:opacity-50">
-            <Trash2 size={14} /> {deleting ? 'Excluindo...' : 'Excluir'}
-          </button>
         </div>
+        <button
+          onClick={excluir}
+          disabled={deleting}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition disabled:opacity-50"
+          style={{
+            backgroundColor: 'var(--status-red-bg)',
+            border: '1px solid rgba(220,38,38,.25)',
+            color: 'var(--status-red)',
+          }}
+        >
+          <Trash2 size={14} /> {deleting ? 'Excluindo...' : 'Excluir'}
+        </button>
+      </div>
 
-        <form onSubmit={salvar} className="space-y-5">
-          <div className="rounded-xl bg-gray-900/60 border border-gray-700/40 p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-gray-300 border-b border-gray-700/40 pb-3">Dados do Fornecedor</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Empresa <span className="text-red-400">*</span></label>
-                <input className={inputCls} value={form.empresa} onChange={set('empresa')} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Representante</label>
-                <input className={inputCls} value={form.representante} onChange={set('representante')} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Data da Cotação</label>
-                <input type="date" className={inputCls} value={form.data_cotacao} onChange={set('data_cotacao')} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Validade</label>
-                <input type="date" className={inputCls} value={form.validade_cotacao} onChange={set('validade_cotacao')} />
-              </div>
-            </div>
-          </div>
+      <form onSubmit={salvar} className="space-y-5">
 
-          <div className="rounded-xl bg-gray-900/60 border border-gray-700/40 p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-gray-300 border-b border-gray-700/40 pb-3">Dados do Produto</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Segmento <span className="text-red-400">*</span></label>
-                <select className={inputCls} value={form.segmento} onChange={set('segmento')}>
-                  <option value="">Selecione</option>
-                  {SEGMENTOS.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Produto Comercial <span className="text-red-400">*</span></label>
-                <input className={inputCls} value={form.produto_comercial} onChange={set('produto_comercial')} />
-              </div>
-              <div className="flex flex-col gap-1.5 md:col-span-2">
-                <label className="text-xs text-gray-400 font-medium">Princípio Ativo</label>
-                <input className={inputCls} value={form.principio_ativo} onChange={set('principio_ativo')} />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Concentração</label>
-                <input type="number" step="0.001" min="0" className={inputCls} value={form.concentracao} onChange={set('concentracao')} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Unidade Conc.</label>
-                <select className={inputCls} value={form.unidade_concentracao} onChange={set('unidade_concentracao')}>
-                  {UNIDADES_CONC.map((u) => <option key={u} value={u}>{u}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Volume Embalagem</label>
-                <input type="number" step="0.001" min="0" className={inputCls} value={form.volume_embalagem} onChange={set('volume_embalagem')} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Unidade Volume</label>
-                <select className={inputCls} value={form.unidade_volume} onChange={set('unidade_volume')}>
-                  {UNIDADES_VOL.map((u) => <option key={u} value={u}>{u}</option>)}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-gray-900/60 border border-gray-700/40 p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-gray-300 border-b border-gray-700/40 pb-3">Preço e Pagamento</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Preço Unitário <span className="text-red-400">*</span></label>
-                <input type="number" step="0.01" min="0" className={inputCls} value={form.preco_unitario} onChange={set('preco_unitario')} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Moeda</label>
-                <select className={inputCls} value={form.moeda} onChange={set('moeda')}>
-                  <option value="BRL">Real (R$)</option>
-                  <option value="USD">Dólar (US$)</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Prazo de Pagamento</label>
-                <select className={inputCls} value={form.prazo_pagamento} onChange={set('prazo_pagamento')}>
-                  {PRAZOS.map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-gray-400 font-medium">Condição de Pagamento</label>
-                <input className={inputCls} value={form.condicao_pagamento} onChange={set('condicao_pagamento')} />
-              </div>
+        {/* Fornecedor */}
+        <div className="card space-y-4" style={{ padding: 20 }}>
+          <h2 className="text-sm font-semibold pb-3" style={{
+            color: 'var(--ink)',
+            borderBottom: '1px solid var(--line)',
+          }}>Dados do Fornecedor</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Empresa <span style={{ color: 'var(--status-red)' }}>*</span></label>
+              <input className="input" value={form.empresa} onChange={set('empresa')} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-gray-400 font-medium">Observações</label>
-              <textarea rows={3} className={`${inputCls} resize-none`} value={form.observacoes} onChange={set('observacoes')} />
+              <label className="label">Representante</label>
+              <input className="input" value={form.representante} onChange={set('representante')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Data da Cotação</label>
+              <input type="date" className="input" value={form.data_cotacao} onChange={set('data_cotacao')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Validade</label>
+              <input type="date" className="input" value={form.validade_cotacao} onChange={set('validade_cotacao')} />
             </div>
           </div>
+        </div>
 
-          {erro && (
-            <div className="rounded-lg bg-red-900/20 border border-red-700/30 px-4 py-3 text-sm text-red-300">{erro}</div>
-          )}
-
-          <div className="flex gap-3 justify-end pb-6">
-            <Link href="/produtor/cotacoes-insumos" className="px-5 py-2.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm transition">
-              Cancelar
-            </Link>
-            <button type="submit" disabled={saving}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-green-600 hover:bg-green-500 disabled:opacity-50 text-sm font-medium transition">
-              <Save size={14} /> {saving ? 'Salvando...' : 'Salvar'}
-            </button>
+        {/* Produto */}
+        <div className="card space-y-4" style={{ padding: 20 }}>
+          <h2 className="text-sm font-semibold pb-3" style={{
+            color: 'var(--ink)',
+            borderBottom: '1px solid var(--line)',
+          }}>Dados do Produto</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Segmento <span style={{ color: 'var(--status-red)' }}>*</span></label>
+              <select className="input" value={form.segmento} onChange={set('segmento')}>
+                <option value="">Selecione</option>
+                {SEGMENTOS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Produto Comercial <span style={{ color: 'var(--status-red)' }}>*</span></label>
+              <input className="input" value={form.produto_comercial} onChange={set('produto_comercial')} />
+            </div>
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <label className="label">Princípio Ativo</label>
+              <input className="input" value={form.principio_ativo} onChange={set('principio_ativo')} />
+            </div>
           </div>
-        </form>
-      </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Concentração</label>
+              <input type="number" step="0.001" min="0" className="input" value={form.concentracao} onChange={set('concentracao')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Unidade Conc.</label>
+              <select className="input" value={form.unidade_concentracao} onChange={set('unidade_concentracao')}>
+                {UNIDADES_CONC.map((u) => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Volume Embalagem</label>
+              <input type="number" step="0.001" min="0" className="input" value={form.volume_embalagem} onChange={set('volume_embalagem')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Unidade Volume</label>
+              <select className="input" value={form.unidade_volume} onChange={set('unidade_volume')}>
+                {UNIDADES_VOL.map((u) => <option key={u} value={u}>{u}</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Preço */}
+        <div className="card space-y-4" style={{ padding: 20 }}>
+          <h2 className="text-sm font-semibold pb-3" style={{
+            color: 'var(--ink)',
+            borderBottom: '1px solid var(--line)',
+          }}>Preço e Pagamento</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Preço Unitário <span style={{ color: 'var(--status-red)' }}>*</span></label>
+              <input type="number" step="0.01" min="0" className="input" value={form.preco_unitario} onChange={set('preco_unitario')} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Moeda</label>
+              <select className="input" value={form.moeda} onChange={set('moeda')}>
+                <option value="BRL">Real (R$)</option>
+                <option value="USD">Dólar (US$)</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Prazo de Pagamento</label>
+              <select className="input" value={form.prazo_pagamento} onChange={set('prazo_pagamento')}>
+                {PRAZOS.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="label">Condição de Pagamento</label>
+              <input className="input" value={form.condicao_pagamento} onChange={set('condicao_pagamento')} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="label">Observações</label>
+            <textarea rows={3} className="input" style={{ resize: 'none' }} value={form.observacoes} onChange={set('observacoes')} />
+          </div>
+        </div>
+
+        {erro && <div className="alert-error">{erro}</div>}
+
+        <div className="flex gap-3 justify-end pb-6">
+          <Link href="/produtor/cotacoes-insumos" className="btn-secondary">
+            Cancelar
+          </Link>
+          <button type="submit" disabled={saving} className="btn-primary">
+            <Save size={14} /> {saving ? 'Salvando...' : 'Salvar'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

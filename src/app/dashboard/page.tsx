@@ -103,8 +103,8 @@ export default function DashboardPage() {
           <div key={stat.label} className="card" style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{
               width: 40, height: 40, borderRadius: 10,
-              backgroundColor: 'var(--fill)',
-              border: '1px solid var(--line)',
+              backgroundColor: 'var(--tile-bg)',
+              border: '1px solid var(--tile-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
               color: stat.accent,
@@ -149,8 +149,8 @@ export default function DashboardPage() {
               <div key={c.key} style={{
                 borderRadius: 8,
                 padding: '10px 10px',
-                backgroundColor: 'var(--fill)',
-                border: '1px solid var(--line)',
+                backgroundColor: 'var(--tile-bg)',
+                border: '1px solid var(--tile-border)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 3,
@@ -192,8 +192,8 @@ export default function DashboardPage() {
             ].map(item => (
               <div key={item.label} style={{
                 padding: '10px 12px',
-                backgroundColor: 'var(--fill)',
-                border: '1px solid var(--line)',
+                backgroundColor: 'var(--tile-bg)',
+                border: '1px solid var(--tile-border)',
                 borderRadius: 8,
                 display: 'flex', alignItems: 'center', gap: 10,
               }}>
@@ -207,8 +207,8 @@ export default function DashboardPage() {
           </div>
           <div style={{
             marginTop: 10, padding: '8px 12px',
-            backgroundColor: 'var(--fill)',
-            border: '1px solid var(--line)',
+            backgroundColor: 'var(--tile-bg)',
+            border: '1px solid var(--tile-border)',
             borderRadius: 8,
           }}>
             <div style={{ fontSize: 10, color: 'var(--ink-dim)' }}>Condição atual</div>
@@ -234,8 +234,8 @@ export default function DashboardPage() {
             ].map(item => (
               <div key={item.label} style={{
                 padding: '10px 12px',
-                backgroundColor: 'var(--fill)',
-                border: '1px solid var(--line)',
+                backgroundColor: 'var(--tile-bg)',
+                border: '1px solid var(--tile-border)',
                 borderRadius: 8,
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}>

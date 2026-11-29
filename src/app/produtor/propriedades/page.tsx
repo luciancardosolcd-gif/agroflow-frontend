@@ -95,57 +95,79 @@ export default function PropriedadesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-green-100 flex items-center gap-2">
-            <MapPin className="w-6 h-6 text-green-400" />
+          <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: 'var(--ink)' }}>
+            <MapPin className="w-6 h-6" style={{ color: 'var(--brand)' }} />
             Propriedades
           </h1>
-          <p className="text-green-600 text-sm mt-1">Gerencie suas fazendas e propriedades rurais</p>
+          <p className="text-sm mt-1" style={{ color: 'var(--ink-soft)' }}>Gerencie suas fazendas e propriedades rurais</p>
         </div>
         {canCreate && (
-          <button onClick={openNew} className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 text-white rounded-xl text-sm font-medium transition-colors">
+          <button onClick={openNew} className="btn-primary">
             <Plus className="w-4 h-4" /> Nova Propriedade
           </button>
         )}
       </div>
 
       {showForm && (
-        <div className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-6 space-y-4">
-          <h2 className="text-green-200 font-semibold">{editing ? 'Editar Propriedade' : 'Nova Propriedade'}</h2>
+        <div className="card space-y-4" style={{ padding: 24 }}>
+          <h2 className="font-semibold" style={{ color: 'var(--ink)' }}>
+            {editing ? 'Editar Propriedade' : 'Nova Propriedade'}
+          </h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="text-green-400 text-sm block mb-1">Nome *</label>
-              <input value={form.nome} onChange={e => setForm(p => ({ ...p, nome: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+              <label className="label">Nome *</label>
+              <input
+                value={form.nome}
+                onChange={e => setForm(p => ({ ...p, nome: e.target.value }))}
+                className="input"
+              />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Área Total (ha)</label>
-              <input type="number" value={form.areaTotal} onChange={e => setForm(p => ({ ...p, areaTotal: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+              <label className="label">Área Total (ha)</label>
+              <input
+                type="number"
+                value={form.areaTotal}
+                onChange={e => setForm(p => ({ ...p, areaTotal: e.target.value }))}
+                className="input"
+              />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Estado</label>
-              <input value={form.estado} onChange={e => setForm(p => ({ ...p, estado: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+              <label className="label">Estado</label>
+              <input
+                value={form.estado}
+                onChange={e => setForm(p => ({ ...p, estado: e.target.value }))}
+                className="input"
+              />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Cidade</label>
-              <input value={form.cidade} onChange={e => setForm(p => ({ ...p, cidade: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+              <label className="label">Cidade</label>
+              <input
+                value={form.cidade}
+                onChange={e => setForm(p => ({ ...p, cidade: e.target.value }))}
+                className="input"
+              />
             </div>
             <div>
-              <label className="text-green-400 text-sm block mb-1">Endereço</label>
-              <input value={form.endereco} onChange={e => setForm(p => ({ ...p, endereco: e.target.value }))}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600" />
+              <label className="label">Endereço</label>
+              <input
+                value={form.endereco}
+                onChange={e => setForm(p => ({ ...p, endereco: e.target.value }))}
+                className="input"
+              />
             </div>
             <div className="col-span-2">
-              <label className="text-green-400 text-sm block mb-1">Descrição</label>
-              <textarea value={form.descricao} onChange={e => setForm(p => ({ ...p, descricao: e.target.value }))} rows={2}
-                className="w-full bg-[#1a251a] border border-[#243324] rounded-xl px-4 py-2 text-green-200 text-sm outline-none focus:border-green-600 resize-none" />
+              <label className="label">Descrição</label>
+              <textarea
+                value={form.descricao}
+                onChange={e => setForm(p => ({ ...p, descricao: e.target.value }))}
+                rows={2}
+                className="input"
+              />
             </div>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-[#243324] text-green-600 rounded-xl text-sm">Cancelar</button>
-            <button onClick={handleSave} disabled={saving} className="px-6 py-2 bg-green-600 hover:bg-green-500 text-white rounded-xl text-sm font-medium disabled:opacity-50">
+            <button onClick={() => setShowForm(false)} className="btn-secondary">Cancelar</button>
+            <button onClick={handleSave} disabled={saving} className="btn-primary">
               {saving ? 'Salvando...' : 'Salvar'}
             </button>
           </div>
@@ -153,42 +175,54 @@ export default function PropriedadesPage() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
+        <div className="loading-center">
+          <div className="spinner" />
         </div>
       ) : propriedades.length === 0 ? (
-        <div className="text-center py-12 text-green-700">
-          <MapPin className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p>Nenhuma propriedade cadastrada</p>
-          {canCreate && <p className="text-sm mt-1">Clique em "Nova Propriedade" para começar</p>}
+        <div className="empty-state">
+          <MapPin className="w-10 h-10 opacity-30" style={{ color: 'var(--brand)' }} />
+          <p className="font-medium" style={{ color: 'var(--ink-dim)' }}>Nenhuma propriedade cadastrada</p>
+          {canCreate && (
+            <p className="text-sm" style={{ color: 'var(--ink-dim)' }}>Clique em "Nova Propriedade" para começar</p>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {propriedades.map(p => (
-            <div key={p.id} className="bg-[#111811] border border-[#1e2e1e] rounded-2xl p-5 space-y-3">
+            <div key={p.id} className="card space-y-3" style={{ padding: 20 }}>
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-green-100 font-semibold">{p.nome}</h3>
-                  {p.cidade && <p className="text-green-600 text-xs mt-0.5">{p.cidade}{p.estado ? `, ${p.estado}` : ''}</p>}
+                  <h3 className="font-semibold" style={{ color: 'var(--ink)' }}>{p.nome}</h3>
+                  {p.cidade && (
+                    <p className="text-xs mt-0.5" style={{ color: 'var(--ink-dim)' }}>
+                      {p.cidade}{p.estado ? `, ${p.estado}` : ''}
+                    </p>
+                  )}
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={() => openEdit(p)} className="p-1.5 text-green-600 hover:text-green-400">
-                    <Edit2 className="w-4 h-4" />
+                <div className="flex gap-1.5">
+                  <button onClick={() => openEdit(p)} className="btn-icon" title="Editar">
+                    <Edit2 className="w-3.5 h-3.5" />
                   </button>
                   {canDelete && (
-                    <button onClick={() => handleDelete(p.id)} className="p-1.5 text-red-600 hover:text-red-400">
-                      <Trash2 className="w-4 h-4" />
+                    <button
+                      onClick={() => handleDelete(p.id)}
+                      className="btn-icon btn-icon-danger"
+                      title="Excluir"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
               </div>
               {p.areaTotal && (
-                <div className="flex items-center gap-1.5 text-green-500 text-sm">
+                <div className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--brand)' }}>
                   <Ruler className="w-3.5 h-3.5" />
                   {Number(p.areaTotal).toLocaleString('pt-BR')} ha
                 </div>
               )}
-              {p.descricao && <p className="text-green-700 text-xs">{p.descricao}</p>}
+              {p.descricao && (
+                <p className="text-xs" style={{ color: 'var(--ink-dim)' }}>{p.descricao}</p>
+              )}
             </div>
           ))}
         </div>
